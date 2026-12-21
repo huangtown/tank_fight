@@ -462,6 +462,13 @@ const api = (() => {
     return clearOfWalls && !bushOccludes(game, from, to);
   }
 
+  function beamCanSee(game, segments, target, radius = 2) {
+    return segments.some(({ from, to }) => {
+      if (segmentTank(from.x, from.y, to.x - from.x, to.y - from.y, target, radius) === Infinity) return false;
+      return canSee(game, from, target);
+    });
+  }
+
   function isPositionFree(world, x, y, radius, occupied = []) {
     const border = EDGE + radius;
     if (x < border || x > world.width - border || y < border || y > world.height - border) return false;
@@ -730,7 +737,7 @@ const api = (() => {
     const segments = game.laserPath;
     effect(game, 'laser', game.player, 0.36, 3, { segments });
     for (const enemy of game.enemies) {
-      if (!enemy.alive) continue;
+      if (!enemy.alive || !beamCanSee(game, segments, enemy)) continue;
       for (const { from, to } of segments) {
         if (segmentTank(from.x, from.y, to.x - from.x, to.y - from.y, enemy, 2) === Infinity) continue;
         damage(game, enemy, 98, 'player');
@@ -817,6 +824,11 @@ const api = (() => {
     if (tank.dash > 0) amount *= 0.4;
     tank.hp = Math.max(0, tank.hp - amount);
     tank.flash = 0.15;
+    effect(game, 'damage', tank, 0.55, 0, {
+      value: Math.max(1, Math.round(amount)),
+      offsetX: ((tank.id.charCodeAt(0) || 0) % 7 - 3) * 2,
+      offsetY: -tank.radius - 8,
+    });
     game.events.push({ type: 'hit', team: tank.team, kind: tank.kind || tank.role });
     if (tank.hp > 0) {
       if (tank.mirror > 0 && source === 'enemy') {
@@ -930,7 +942,7 @@ const api = (() => {
       case 'rail': {
         const segments = traceBeam(game, tank, tank.angle, 620, 1, 0);
         for (const enemy of game.enemies) {
-          if (!enemy.alive || !enemy.active) continue;
+          if (!enemy.alive || !enemy.active || !beamCanSee(game, segments, enemy, enemy.radius + 8)) continue;
           if (segments.some(({ from, to }) => segmentTank(from.x, from.y,
             to.x - from.x, to.y - from.y, enemy, enemy.radius + 8) !== Infinity)) damage(game, enemy, 46, tank.team);
         }
@@ -1129,6 +1141,7 @@ const api = (() => {
       if (!enemy.alive || !enemy.active) continue;
       const gap = distance(bullet, enemy);
       if (gap > 105 + enemy.radius) continue;
+      if (!canSee(game, bullet, enemy)) continue;
       damage(game, enemy, bullet.damage * (1 - Math.min(0.58, gap / 158)), bullet.team);
     }
   }

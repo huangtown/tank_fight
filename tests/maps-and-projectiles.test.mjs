@@ -208,3 +208,17 @@ test('time rewind keeps a full three second history window', () => {
   assert.ok(game.time - oldest <= 3.11);
   assert.ok(game.player.history.some(state => game.time - state.time >= 2.5));
 });
+
+test('damage creates readable combat feedback without changing damage totals', () => {
+  const game = createMatch({ seed: 36 });
+  disableCombatants(game, game.enemies[0]);
+  const enemy = game.enemies[0];
+  const hp = enemy.hp;
+  enemy.x = game.player.x;
+  enemy.y = game.player.y - 70;
+  for (let frame = 0; frame < 20 && enemy.hp === hp; frame += 1) {
+    stepMatch(game, { aimX: enemy.x, aimY: enemy.y, fire: true, firePressed: frame === 0 }, 1 / 60);
+  }
+  assert.ok(enemy.hp < hp);
+  assert.ok(game.effects.some(effect => effect.type === 'damage' && effect.value > 0));
+});

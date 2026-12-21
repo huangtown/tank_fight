@@ -1000,6 +1000,21 @@ const renderer = (() => {
         bevel(ctx, 0, 0, radius * 0.28 * (1 - life), radius * 0.28 * (1 - life), 2, palette.light);
         if (!reducedMotion) drawSparks(ctx, effect, 7, life, palette.light);
         break;
+      case 'damage': {
+        const damageColor = effect.team === 'enemy' ? '#ff9b7a' : '#fff0a5';
+        const rise = (reducedMotion ? 4 : 18) * life;
+        ctx.translate(effect.offsetX || 0, effect.offsetY || 0);
+        ctx.globalAlpha = Math.min(1, (1 - life) * 1.5);
+        ctx.font = '900 13px "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#08091d';
+        ctx.strokeText(String(effect.value), 0, -rise);
+        ctx.fillStyle = damageColor;
+        ctx.fillText(String(effect.value), 0, -rise);
+        break;
+      }
       case 'ricochet':
         ctx.globalAlpha = (1 - life) * 0.85;
         ring(ctx, radius * (0.42 + life * 0.58), GOLD, 1.4);
