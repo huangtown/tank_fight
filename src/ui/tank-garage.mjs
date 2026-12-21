@@ -61,12 +61,16 @@ const garageModule = (() => {
     let shownRoleIndex;
     let repositionTimer;
     const role = () => garage.querySelector(':checked').value;
-    const selectedSkills = () => customSkills || [
-      ROLES[role()].signatureSkill.id,
-      ...(activeSkillIds.length === 3 && activeSkillIds[0] === ROLES[role()].signatureSkill.id
-        ? activeSkillIds.slice(1)
-        : [ROLES[role()].skills[1]?.id || 'mirror', 'mirror']),
-    ];
+    const selectedSkills = () => {
+      const signature = ROLES[role()].signatureSkill.id;
+      if (customSkills) return [signature, ...customSkills.slice(1)];
+      return [
+        signature,
+        ...(activeSkillIds.length === 3 && activeSkillIds[0] === signature
+          ? activeSkillIds.slice(1)
+          : [ROLES[role()].skills[1]?.id || 'mirror', 'mirror']),
+      ];
+    };
     const notify = () => {
       sound.play('select');
       onChange();
