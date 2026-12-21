@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tanks, skills, getTank } from '../src/content/catalog.mjs';
+import { tanks, skills, maps, engineConstants, getTank } from '../src/content/catalog.mjs';
 import { createMatch, stepMatch, getMatchSummary } from '../src/core/simulation.mjs';
 import { createSave, parseSave, serializeSave, SAVE_SCHEMA_VERSION } from '../src/platform/save.mjs';
 
@@ -15,6 +15,12 @@ test('content catalog exposes eight tanks and fourteen skills', () => {
     assert.equal(tank.recommendedSkills.length, 2);
     assert.ok(getTank(tank.id));
   }
+});
+
+test('content catalog exposes all map sizes through engine constants', () => {
+  assert.deepEqual(Object.keys(maps), ['small', 'medium', 'large']);
+  assert.equal(engineConstants.defaultMapId, 'medium');
+  assert.equal(engineConstants.maps.large.width, 1280);
 });
 
 test('three skill slots keep the signature skill in slot E', () => {

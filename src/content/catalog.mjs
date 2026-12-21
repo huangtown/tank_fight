@@ -28,9 +28,11 @@ export const maps = Object.fromEntries(Object.entries(engine.MAPS).map(([id, map
   height: map.rows * map.tileSize,
 }]));
 export const engineConstants = {
+  defaultMapId: 'medium',
   width: engine.WIDTH,
   height: engine.HEIGHT,
   magazine: copy(engine.MAGAZINE),
+  maps: copy(maps),
 };
 
 export function getTank(id) {
