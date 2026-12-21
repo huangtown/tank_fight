@@ -22,6 +22,7 @@ const gameApp = (() => {
   const touchDirections = new Map();
   const skills = new Set();
   const aim = { x: 0, y: 0, active: false, firingPointer: null };
+  const gamepad = { index: null, previousButtons: new Set() };
   const keys = {
     left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
     up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'],
@@ -257,6 +258,7 @@ const gameApp = (() => {
     firePressed = false;
     aim.active = false;
     aim.firingPointer = null;
+    gamepad.previousButtons.clear();
   }
 
   function setUpBattle() {
@@ -331,20 +333,62 @@ const gameApp = (() => {
     return options.some(key => keyboard.has(key)) || [...touchDirections.values()].some(key => options.includes(key));
   }
 
+  function readGamepadInput() {
+    if (!navigator.getGamepads) return { x: 0, y: 0, aimX: 0, aimY: 0, aimActive: false, fire: false, firePressed: false, skill1: false, skill2: false, skill3: false };
+    const pads = navigator.getGamepads();
+    const pad = gamepad.index === null ? [...pads].find(Boolean) : pads[gamepad.index];
+    if (!pad) return { x: 0, y: 0, aimX: 0, aimY: 0, aimActive: false, fire: false, firePressed: false, skill1: false, skill2: false, skill3: false };
+    const axis = value => {
+      const deadZone = 0.16;
+      const magnitude = Math.abs(value || 0);
+      if (magnitude <= deadZone) return 0;
+      return Math.sign(value) * (magnitude - deadZone) / (1 - deadZone);
+    };
+    const leftX = axis(pad.axes[0]);
+    const leftY = axis(pad.axes[1]);
+    const rightX = axis(pad.axes[2]);
+    const rightY = axis(pad.axes[3]);
+    const pressed = index => Boolean(pad.buttons[index]?.pressed);
+    const newlyPressed = index => pressed(index) && !gamepad.previousButtons.has(index);
+    const currentButtons = new Set([...pad.buttons].flatMap((button, index) => button.pressed ? [index] : []));
+    gamepad.previousButtons = currentButtons;
+    return {
+      x: leftX, y: leftY,
+      aimX: game.player.x + rightX * 420,
+      aimY: game.player.y + rightY * 420,
+      aimActive: Math.hypot(rightX, rightY) > 0,
+      fire: pressed(7) || pressed(5),
+      firePressed: newlyPressed(7) || newlyPressed(5),
+      skill1: newlyPressed(0), skill2: newlyPressed(2), skill3: newlyPressed(3),
+    };
+  }
+
   function readInput() {
     let x = Number(directionHeld(keys.right)) - Number(directionHeld(keys.left));
     let y = Number(directionHeld(keys.down)) - Number(directionHeld(keys.up));
+    const padInput = readGamepadInput();
+    if (!x && !y) {
+      x = padInput.x;
+      y = padInput.y;
+    }
     if (x && y) {
       x *= Math.SQRT1_2;
       y *= Math.SQRT1_2;
+    }
+    if (padInput.aimActive) {
+      aim.x = Math.max(0, Math.min(game.width, padInput.aimX));
+      aim.y = Math.max(0, Math.min(game.height, padInput.aimY));
+      aim.active = true;
     }
     const input = {
       x, y,
       aimX: aim.active ? aim.x : game.player.x + Math.cos(game.player.angle) * 140,
       aimY: aim.active ? aim.y : game.player.y + Math.sin(game.player.angle) * 140,
-      fire: firePressed || aim.firingPointer !== null || keyboard.has('Space'),
-      firePressed,
-      skill1: skills.has(1), skill2: skills.has(2), skill3: skills.has(3),
+      fire: firePressed || padInput.fire || aim.firingPointer !== null || keyboard.has('Space'),
+      firePressed: firePressed || padInput.firePressed,
+      skill1: skills.has(1) || padInput.skill1,
+      skill2: skills.has(2) || padInput.skill2,
+      skill3: skills.has(3) || padInput.skill3,
     };
     skills.clear();
     firePressed = false;
@@ -383,6 +427,16 @@ const gameApp = (() => {
     if (event.pointerType === 'mouse' && aim.firingPointer === null) aim.active = false;
   });
   canvas.addEventListener('contextmenu', event => event.preventDefault());
+
+  window.addEventListener('gamepadconnected', event => {
+    gamepad.index = event.gamepad.index;
+    showNotice('手柄已连接 · 左摇杆移动 · 右摇杆瞄准');
+  });
+  window.addEventListener('gamepaddisconnected', event => {
+    if (gamepad.index !== event.gamepad.index) return;
+    gamepad.index = null;
+    gamepad.previousButtons.clear();
+  });
 
   document.addEventListener('keydown', event => {
     if (document.querySelector('dialog[open]') || event.altKey || event.ctrlKey || event.metaKey) return;
