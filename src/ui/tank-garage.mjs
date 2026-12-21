@@ -334,7 +334,22 @@ const garageModule = (() => {
       });
     }
 
-    return { options: () => ({ role: role(), skills: selectedSkills() }), display };
+    function restore(options = {}) {
+      const input = typeof options.selectedRole === 'string'
+        ? garage.querySelector(`input[value="${options.selectedRole}"]`)
+        : null;
+      if (input) input.checked = true;
+      customSkills = undefined;
+      activeSkillIds = [];
+      const savedSkills = Array.isArray(options.selectedSkills) ? options.selectedSkills : [];
+      const signature = ROLES[role()].signatureSkill.id;
+      if (savedSkills.length === 3 && savedSkills[0] === signature && savedSkills.every(id => Object.hasOwn(SKILLS, id))) {
+        customSkills = [...savedSkills];
+        activeSkillIds = [...savedSkills];
+      }
+    }
+
+    return { options: () => ({ role: role(), skills: selectedSkills() }), display, restore };
   }
 
   return { create };

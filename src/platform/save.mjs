@@ -1,10 +1,11 @@
-export const SAVE_SCHEMA_VERSION = 1;
+export const SAVE_SCHEMA_VERSION = 2;
 
 const defaultSave = () => ({
   schemaVersion: SAVE_SCHEMA_VERSION,
   selectedRole: 'warrior',
   selectedSkills: [],
   difficulty: 'normal',
+  mapId: 'medium',
 });
 
 export function createSave(data = {}) {
@@ -12,6 +13,7 @@ export function createSave(data = {}) {
   if (typeof data.selectedRole === 'string') save.selectedRole = data.selectedRole;
   if (Array.isArray(data.selectedSkills)) save.selectedSkills = data.selectedSkills.filter(skill => typeof skill === 'string').slice(0, 3);
   if (data.difficulty === 'hard' || data.difficulty === 'normal') save.difficulty = data.difficulty;
+  if (data.mapId === 'small' || data.mapId === 'medium' || data.mapId === 'large') save.mapId = data.mapId;
   return save;
 }
 

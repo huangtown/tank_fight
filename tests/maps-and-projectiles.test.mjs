@@ -198,3 +198,13 @@ test('phase movement has a bounded displacement', () => {
   assert.ok(game.player.x >= game.player.radius);
   assert.ok(game.player.x <= game.width - game.player.radius);
 });
+
+test('time rewind keeps a full three second history window', () => {
+  const game = createMatch({ role: 'warrior', skills: ['dash', 'timeRewind', 'mirror'], seed: 35 });
+  disableCombatants(game);
+  for (let frame = 0; frame < 270; frame += 1) stepMatch(game, {}, 1 / 60);
+  assert.ok(game.time >= 4.4);
+  const oldest = game.player.history[0].time;
+  assert.ok(game.time - oldest <= 3.11);
+  assert.ok(game.player.history.some(state => game.time - state.time >= 2.5));
+});

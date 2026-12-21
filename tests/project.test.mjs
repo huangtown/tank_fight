@@ -37,8 +37,9 @@ test('simulation adapter returns a deterministic match summary', () => {
 });
 
 test('save data is versioned and safely parsed', () => {
-  const save = createSave({ selectedRole: 'rail', selectedSkills: ['rail', 'emp', 'mirror'], difficulty: 'hard' });
+  const save = createSave({ selectedRole: 'rail', selectedSkills: ['rail', 'emp', 'mirror'], difficulty: 'hard', mapId: 'large' });
   assert.equal(save.schemaVersion, SAVE_SCHEMA_VERSION);
+  assert.equal(save.mapId, 'large');
   assert.deepEqual(parseSave(serializeSave(save)), save);
   assert.equal(parseSave('{broken').schemaVersion, SAVE_SCHEMA_VERSION);
   assert.equal(parseSave('{"selectedSkills":[1,2]}').selectedSkills.length, 0);

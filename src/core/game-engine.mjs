@@ -1296,8 +1296,7 @@ const api = (() => {
     if (tank.rewindTimer <= 0) {
       tank.rewindTimer = 0.1;
       tank.history.push({ x: tank.x, y: tank.y, hp: tank.hp, angle: tank.angle, bodyAngle: tank.bodyAngle, time: game.time });
-      const oldest = tank.history[0]?.time ?? game.time;
-      while (tank.history.length > 1 && game.time - oldest > 3) tank.history.shift();
+      while (tank.history.length > 1 && game.time - tank.history[0].time > 3) tank.history.shift();
     }
   }
 

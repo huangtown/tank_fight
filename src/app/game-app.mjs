@@ -2,6 +2,7 @@ import Engine from '../core/game-engine.mjs';
 import { create as createRenderer } from '../render/canvas-renderer.mjs';
 import sound from '../audio/web-audio.mjs';
 import { create as createGarage } from '../ui/tank-garage.mjs';
+import { createSave, parseSave, serializeSave } from '../platform/save.mjs';
 
 const gameApp = (() => {
   'use strict';
@@ -43,7 +44,7 @@ const gameApp = (() => {
 
   const hud = {
     killCount: byId('kill-count'), total: byId('enemy-total'), progress: byId('kill-progress'),
-    wave: byId('wave-label'), time: byId('battle-time'), skillTitle: byId('skills-title'),
+    wave: byId('wave-label'), time: byId('battle-time'), skillTitle: byId('skills-title'), map: byId('map-tag'),
     status: byId('status-tag'), statusLabel: byId('status-label'),
     player: { name: byId('player-role'), hp: byId('player-hp'), meter: byId('player-health') },
     ally: { name: byId('ally-role'), hp: byId('ally-hp'), meter: byId('ally-health') },
@@ -61,7 +62,36 @@ const gameApp = (() => {
   const equipment = byId('equipment');
   const weaponIcon = equipment.querySelector('.item-icon');
   const garage = createGarage(setUpBattle);
+  const settingsKey = 'tank-arena.settings';
+  const savedSettings = (() => {
+    try {
+      return parseSave(localStorage.getItem(settingsKey) || '');
+    } catch {
+      return createSave();
+    }
+  })();
   let cartridges = [];
+
+  function persistSettings() {
+    try {
+      localStorage.setItem(settingsKey, serializeSave({
+        selectedRole: garage.options().role,
+        selectedSkills: garage.options().skills,
+        difficulty: document.querySelector('input[name="difficulty"]:checked')?.value,
+        mapId: document.querySelector('input[name="map-size"]:checked')?.value,
+      }));
+    } catch {
+      // Disabled storage should not block a match.
+    }
+  }
+
+  function restoreSettings() {
+    garage.restore(savedSettings);
+    for (const [name, value] of [['difficulty', savedSettings.difficulty], ['map-size', savedSettings.mapId]]) {
+      const input = document.querySelector(`input[name="${name}"][value="${value}"]`);
+      if (input) input.checked = true;
+    }
+  }
 
   function configureMagazine(tank) {
     const { capacity, delay, interval } = tank.magazine;
@@ -164,6 +194,7 @@ const gameApp = (() => {
 
     hud.status.dataset.state = state;
     hud.statusLabel.textContent = statuses[state];
+    hud.map.textContent = `${game.mapName} · ${game.mapSizeName}`;
     hud.wave.textContent = game.status === 'ready' ? '待命' : `豆包 ${game.totalEnemies - game.kills} / ${game.totalEnemies}`;
     hud.wave.classList.toggle('is-active', game.status !== 'ready');
     hud.time.textContent = clock;
@@ -231,6 +262,7 @@ const gameApp = (() => {
     const difficulty = document.querySelector('input[name="difficulty"]:checked').value;
     const mapId = document.querySelector('input[name="map-size"]:checked')?.value || 'medium';
     game = Engine.create({ ...garage.options(), difficulty, mapId });
+    persistSettings();
     map.style.aspectRatio = `${game.width} / ${game.height}`;
     garage.display(game.player, game.ally);
     configureMagazine(game.player);
@@ -525,6 +557,7 @@ const gameApp = (() => {
   }
 
   buildCatalog();
+  restoreSettings();
   setUpBattle();
   showScreen('deploy');
   requestAnimationFrame(frame);
