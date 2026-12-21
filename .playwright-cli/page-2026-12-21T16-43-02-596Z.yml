@@ -1,0 +1,131 @@
+- generic [active] [ref=e1]:
+  - banner [ref=e2]:
+    - img "TANK ARENA" [ref=e4]
+    - generic [ref=e5]:
+      - button "音效关" [ref=e6] [cursor=pointer]
+      - button "操作说明" [ref=e9] [cursor=pointer]
+      - button "全屏" [ref=e12] [cursor=pointer]
+  - main [ref=e14]:
+    - region "战前部署" [ref=e15]:
+      - generic [ref=e16]:
+        - generic [ref=e17]:
+          - heading [level=1] [ref=e18]:
+            - img "双神大战" [ref=e19]
+          - generic [ref=e20]:
+            - generic [ref=e21]:
+              - text: "2"
+              - generic [ref=e22]: VS
+              - text: "15"
+            - generic [ref=e23]: 与 AI 队友联手，击退豆包军团
+        - generic [aria-hidden] [ref=e24]:
+          - button [pressed] [ref=e25] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e26]: 关羽
+          - button [ref=e27] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e28]: 诸葛亮
+          - button [aria-hidden] [ref=e29] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e30]: 霍去病
+          - button [aria-hidden] [ref=e31] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e32]: 鲁班
+          - button [ref=e33] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e34]: 秦琼
+        - generic "坦克展示切换":
+          - button "上一辆坦克" [ref=e35] [cursor=pointer]: ‹
+          - button "下一辆坦克" [ref=e36] [cursor=pointer]: ›
+        - paragraph [ref=e37]: 关羽 · 1 / 8 · ← → 切换
+      - region "当前坦克属性" [ref=e38]:
+        - generic [ref=e39]:
+          - generic [ref=e40]: 坦克类型
+          - heading "战士" [level=2] [ref=e41]
+          - button "属性对比" [ref=e42] [cursor=pointer]:
+            - text: 属性对比
+            - generic [aria-hidden] [ref=e43]: ›
+        - generic [ref=e44]:
+          - meter "耐久：150 HP" [ref=e45]:
+            - generic [ref=e46]: 耐久
+            - strong [ref=e47]: 150 HP
+          - meter "移速：204 px/s" [ref=e50]:
+            - generic [ref=e51]: 移速
+            - strong [ref=e52]: 204 px/s
+          - meter "弹仓：6 发" [ref=e55]:
+            - generic [ref=e56]: 弹仓
+            - strong [ref=e57]: 6 发
+          - meter "停火后补回首发子弹所需时间：0.75 s" [ref=e60]:
+            - generic [ref=e61]: 首发补弹
+            - strong [ref=e62]: 0.75 s
+          - meter "后续子弹的恢复间隔：0.45 s" [ref=e65]:
+            - generic [ref=e66]: 补弹间隔
+            - strong [ref=e67]: 0.45 s
+          - meter "弹速：590 px/s" [ref=e70]:
+            - generic [ref=e71]: 弹速
+            - strong [ref=e72]: 590 px/s
+          - meter "射速：3.45 发/s" [ref=e75]:
+            - generic [ref=e76]: 射速
+            - strong [ref=e77]: 3.45 发/s
+          - meter "单发炮弹伤害：23 HP" [ref=e80]:
+            - generic [ref=e81]: 单发伤害
+            - strong [ref=e82]: 23 HP
+      - generic [ref=e85]:
+        - generic [ref=e86]:
+          - heading "本命 E · 自选 Q / R" [level=3] [ref=e87]
+          - button "推荐技能" [disabled] [ref=e88]
+        - generic [ref=e89]:
+          - button "坦克本命技能 冲锋" [disabled] [ref=e90]:
+            - generic [ref=e91]: E
+            - strong [ref=e93]: 冲锋
+          - button "更换 Q 技能，当前为护盾" [ref=e94] [cursor=pointer]:
+            - generic [ref=e95]: Q
+            - strong [ref=e97]: 护盾
+          - button "更换 R 技能，当前为镜面反射" [ref=e98] [cursor=pointer]:
+            - generic [ref=e99]: R
+            - strong [ref=e101]: 镜面反射
+        - generic [ref=e102]:
+          - generic [ref=e103]:
+            - generic [ref=e104]:
+              - generic [ref=e105]: 战场地图
+              - group "战场地图" [ref=e106]:
+                - generic [ref=e107] [cursor=pointer]:
+                  - radio "小型 街巷" [ref=e108]
+                  - generic [ref=e109]:
+                    - strong [ref=e110]: 小型
+                    - generic [ref=e111]: 街巷
+                - generic [ref=e112] [cursor=pointer]:
+                  - radio "中型 枢纽" [checked] [ref=e113]
+                  - generic [ref=e114]:
+                    - strong [ref=e115]: 中型
+                    - generic [ref=e116]: 枢纽
+                - generic [ref=e117] [cursor=pointer]:
+                  - radio "大型 峡谷" [ref=e118]
+                  - generic [ref=e119]:
+                    - strong [ref=e120]: 大型
+                    - generic [ref=e121]: 峡谷
+            - generic [ref=e122]:
+              - generic [ref=e123]: 作战难度
+              - group "作战难度" [ref=e124]:
+                - generic [ref=e125] [cursor=pointer]:
+                  - radio "标准" [checked] [ref=e126]
+                  - generic [ref=e127]: 标准
+                - generic [ref=e128] [cursor=pointer]:
+                  - radio "困难" [ref=e129]
+                  - generic [ref=e130]: 困难
+          - button "道具图鉴" [ref=e131] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e133]: ›
+          - button "开始作战" [ref=e134] [cursor=pointer]
+    - text: + · 本命
+  - contentinfo "快捷操作" [ref=e136]:
+    - generic [ref=e137]:
+      - generic [ref=e138]:
+        - generic [ref=e139]: W
+        - generic [ref=e140]: A
+        - generic [ref=e141]: S
+        - generic [ref=e142]: D
+      - text: 移动
+    - generic [ref=e143]: 瞄准 / 射击
+    - generic [ref=e145]:
+      - generic [ref=e146]:
+        - generic [ref=e147]: E
+        - generic [ref=e148]: Q
+        - generic [ref=e149]: R
+      - text: 技能
+    - generic [ref=e150]:
+      - generic [ref=e151]: Esc
+      - text: 暂停

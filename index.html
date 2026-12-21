@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b25">
+  <title>双神大战 · TANK ARENA</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="src/main.mjs"></script>
+</head>
+<body data-screen="deploy" data-role="warrior">
+  <header class="topbar">
+    <div class="brand"><img src="logo.png" alt="TANK ARENA"></div>
+    <div class="toolbar">
+      <button class="utility" id="sound-button" type="button" aria-pressed="false" title="开启音效">
+        <i class="icon sound-icon" aria-hidden="true"></i><span id="sound-label">音效关</span>
+      </button>
+      <button class="utility" id="help-button" type="button">
+        <i class="icon help-icon" aria-hidden="true"></i><span>操作说明</span>
+      </button>
+      <button class="utility" id="fullscreen-button" type="button" aria-label="全屏" title="全屏" hidden>
+        <i class="icon full-icon" aria-hidden="true"></i>
+      </button>
+    </div>
+  </header>
+  <div id="notice" role="status" hidden></div>
+
+  <main>
+    <section id="deploy-screen" aria-label="战前部署">
+      <div class="showcase">
+        <div class="title-block">
+          <h1><img src="title.png" alt="双神大战"></h1>
+          <div class="matchup"><b>2 <i>VS</i> 15</b><span>与 AI 队友联手，击退豆包军团</span></div>
+        </div>
+        <div class="hangar" aria-hidden="true"></div>
+        <div class="embers" aria-hidden="true"></div>
+        <div class="tank-nav" aria-label="坦克展示切换">
+          <button class="carousel-arrow carousel-prev" id="tank-prev" type="button" aria-label="上一辆坦克">‹</button>
+          <button class="carousel-arrow carousel-next" id="tank-next" type="button" aria-label="下一辆坦克">›</button>
+        </div>
+        <p class="carousel-hint" id="tank-carousel-hint">滚动查看坦克 · ← → 切换</p>
+      </div>
+
+      <section class="selected-tank-stats" aria-label="当前坦克属性">
+        <div class="stat-type-block" aria-live="polite">
+          <span>坦克类型</span>
+          <h2 id="role-name">战士</h2>
+          <button class="text-button" id="compare-button" type="button" aria-haspopup="dialog">属性对比 <span aria-hidden="true">›</span></button>
+        </div>
+        <div class="selected-stat-grid" id="selected-stats"></div>
+      </section>
+
+      <fieldset class="role-picker" aria-labelledby="role-name" hidden></fieldset>
+
+      <div class="deploy-card cabinet">
+        <div class="skill-heading">
+          <h3>本命 E · 自选 Q / R</h3>
+          <button class="text-button" type="button" id="recommend-button">使用推荐</button>
+        </div>
+        <div class="skill-slots">
+          <button type="button" class="slot" id="slot-e" aria-haspopup="dialog"><kbd>E</kbd><i class="icon" aria-hidden="true"></i><strong></strong></button>
+          <button type="button" class="slot" id="slot-q" aria-haspopup="dialog"><kbd>Q</kbd><i class="icon" aria-hidden="true"></i><strong></strong></button>
+          <button type="button" class="slot" id="slot-r" aria-haspopup="dialog"><kbd>R</kbd><i class="icon" aria-hidden="true"></i><strong></strong></button>
+        </div>
+        <div class="deployment-actions">
+          <div class="deployment-options">
+            <div class="deployment-option-line">
+              <span id="map-size-label">战场地图</span>
+              <fieldset class="map-picker" aria-labelledby="map-size-label">
+                <label><input type="radio" name="map-size" value="small"><span><strong>小型</strong><small>街巷</small></span></label>
+                <label><input type="radio" name="map-size" value="medium" checked><span><strong>中型</strong><small>枢纽</small></span></label>
+                <label><input type="radio" name="map-size" value="large"><span><strong>大型</strong><small>峡谷</small></span></label>
+              </fieldset>
+            </div>
+            <div class="deployment-option-line">
+              <span id="difficulty-label">作战难度</span>
+              <fieldset class="difficulty-picker" aria-labelledby="difficulty-label">
+                <label><input type="radio" name="difficulty" value="normal" checked><span>标准</span></label>
+                <label><input type="radio" name="difficulty" value="hard"><span>困难</span></label>
+              </fieldset>
+            </div>
+          </div>
+          <button class="catalog-button" id="catalog-button" type="button" aria-haspopup="dialog">
+            <span>道具图鉴</span>
+            <span id="catalog-icons" aria-hidden="true"></span>
+            <span aria-hidden="true">›</span>
+          </button>
+          <button class="primary-button" id="start-button" type="button">
+            <i class="play-symbol" aria-hidden="true"></i>开始作战
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <div class="game-layout" id="game-layout" hidden>
+      <section class="battle-panel cabinet" aria-label="坦克竞技场">
+        <div class="battle-header">
+          <span class="battle-title"><i class="icon target-icon" aria-hidden="true"></i>双神大战</span>
+          <span class="status-tag" id="status-tag"><i aria-hidden="true"></i><span id="status-label">待部署</span></span>
+          <div class="battle-metrics">
+            <span id="wave-label">待命</span>
+            <time id="battle-time">00:00</time>
+            <button class="pause-button" id="pause-button" type="button" aria-label="暂停" title="暂停（Esc）" disabled><i aria-hidden="true"></i></button>
+          </div>
+        </div>
+        <div class="battle-view" id="battle-view" data-screen="deploy">
+          <div class="battle-map" id="battle-map">
+            <canvas id="arena" width="960" height="576" tabindex="0" aria-label="作战地图。WASD 移动，鼠标瞄准，左键射击，E 和 Q 使用技能。驶过道具箱拾取，射击键使用特殊武器。"></canvas>
+            <div class="battle-announcement" id="announcement" aria-live="polite" hidden></div>
+          </div>
+          <div class="screen" id="pause-screen" hidden>
+            <div class="cabinet message">
+              <h2>作战暂停</h2>
+              <button class="primary-button" id="resume-button" type="button"><i class="play-symbol" aria-hidden="true"></i>继续作战</button>
+              <button class="secondary-button" id="pause-menu-button" type="button">返回部署</button>
+            </div>
+          </div>
+          <div class="screen" id="result-screen" hidden>
+            <div class="cabinet message">
+              <h2><i class="icon result-icon" aria-hidden="true"></i><span id="result-title">作战胜利</span></h2>
+              <p id="result-summary"></p>
+              <p id="result-kills"></p>
+              <button class="primary-button" id="retry-button" type="button"><i class="play-symbol" aria-hidden="true"></i>再战一局</button>
+              <button class="secondary-button" id="result-menu-button" type="button">返回部署</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="battle-sidebar" aria-label="作战数据">
+        <section class="side-panel objective-panel cabinet">
+          <h2><i class="icon target-icon" aria-hidden="true"></i>已击败豆包</h2>
+          <div class="kill-score"><strong id="kill-count">00</strong><span>/</span><span id="enemy-total">15</span></div>
+          <div class="kill-progress" id="kill-progress" role="progressbar" aria-label="敌方坦克击败进度" aria-valuemin="0" aria-valuemax="15" aria-valuenow="0"></div>
+        </section>
+        <section class="side-panel squad-panel cabinet">
+          <h2><i class="icon squad-icon" aria-hidden="true"></i>友方编队</h2>
+          <div class="squad-unit player-unit">
+            <i class="tank-sprite" aria-hidden="true"></i>
+            <div class="unit-main">
+              <div class="unit-name"><strong id="player-role">战士</strong><span>你</span><span class="unit-hp" id="player-hp"></span></div>
+              <div class="health-track" id="player-health" role="meter" aria-label="玩家生命值" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i></i></div>
+            </div>
+          </div>
+          <div class="squad-unit ally-unit">
+            <i class="tank-sprite" aria-hidden="true"></i>
+            <div class="unit-main">
+              <div class="unit-name"><strong id="ally-role">法师</strong><span>AI 队友</span><span class="unit-hp" id="ally-hp"></span></div>
+              <div class="health-track" id="ally-health" role="meter" aria-label="队友生命值" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i></i></div>
+            </div>
+          </div>
+        </section>
+        <section class="side-panel supply-panel cabinet" aria-label="弹仓和战场道具">
+          <div class="magazine" id="magazine">
+            <div class="ammo-heading">
+              <h2 id="ammo-title">弹仓</h2>
+              <span class="shield-buff" id="shield-buff" hidden>
+                <i class="item-icon" aria-hidden="true"></i><span id="shield-time"></span>
+              </span>
+              <strong id="ammo-count"></strong>
+            </div>
+            <div id="ammo-slots" role="meter" aria-label="普通炮弹余量" aria-valuemin="0"></div>
+          </div>
+          <button class="equipment" type="button" id="equipment" aria-haspopup="dialog" title="查看道具图鉴">
+            <i class="item-icon" aria-hidden="true"></i>
+            <span class="equipment-copy"><strong id="item-name">道具槽</strong><span id="item-hint">驶过道具箱拾取</span></span>
+            <span aria-hidden="true">›</span>
+          </button>
+        </section>
+        <section class="side-panel skills-panel cabinet">
+          <h2><i class="icon skill-icon" aria-hidden="true"></i><span id="skills-title">战士技能</span></h2>
+          <div class="skill-row" id="skill-1">
+            <div class="skill-key"><i class="icon" aria-hidden="true"></i><kbd>E</kbd></div>
+            <div class="skill-copy"><strong></strong><span></span></div><span class="skill-time"></span>
+          </div>
+          <div class="skill-row" id="skill-2">
+            <div class="skill-key"><i class="icon" aria-hidden="true"></i><kbd>Q</kbd></div>
+            <div class="skill-copy"><strong></strong><span></span></div><span class="skill-time"></span>
+          </div>
+          <div class="skill-row" id="skill-3">
+            <div class="skill-key"><i class="icon" aria-hidden="true"></i><kbd>R</kbd></div>
+            <div class="skill-copy"><strong></strong><span></span></div><span class="skill-time"></span>
+          </div>
+        </section>
+      </aside>
+      <div class="touch-controls" id="touch-controls" aria-label="触屏战斗控制" hidden>
+        <div class="direction-pad" aria-label="移动方向">
+          <button type="button" data-hold="KeyW" aria-label="上移">↑</button>
+          <button type="button" data-hold="KeyA" aria-label="左移">←</button>
+          <button type="button" data-hold="KeyS" aria-label="下移">↓</button>
+          <button type="button" data-hold="KeyD" aria-label="右移">→</button>
+        </div>
+        <span class="touch-hint">按住战场<br>瞄准射击</span>
+        <div class="touch-skills">
+          <button type="button" data-skill="3" aria-label="使用 R 技能"><i class="icon" aria-hidden="true"></i><span>R</span></button>
+          <button type="button" data-skill="2" aria-label="使用 Q 技能"><i class="icon" aria-hidden="true"></i><span>Q</span></button>
+          <button type="button" data-skill="1" aria-label="使用 E 技能"><i class="icon" aria-hidden="true"></i><span>E</span></button>
+        </div>
+      </div>
+    </div>
+  </main>
+  <footer class="controls-strip" aria-label="快捷操作">
+    <span><span class="key-group"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>移动</span>
+    <span><i class="mouse" aria-hidden="true"></i>瞄准 / 射击</span>
+    <span><span class="key-group"><kbd>E</kbd><kbd>Q</kbd><kbd>R</kbd></span>技能</span>
+    <span><kbd>Esc</kbd>暂停</span>
+  </footer>
+
+  <dialog class="help-dialog cabinet" id="skill-dialog" aria-labelledby="skill-title">
+    <div class="section-heading">
+      <h2 id="skill-title"></h2>
+      <form method="dialog"><button class="close" type="submit" aria-label="关闭技能选择">×</button></form>
+    </div>
+    <p>每辆坦克的本命技能固定在 E。Q、R 可从 14 项技能中选择两项。</p>
+    <div id="skill-options"></div>
+  </dialog>
+  <dialog class="help-dialog cabinet" id="compare-dialog" aria-labelledby="compare-title">
+    <div class="section-heading">
+      <h2 id="compare-title">坦克属性对比</h2>
+      <form method="dialog"><button class="close" type="submit" aria-label="关闭属性对比">×</button></form>
+    </div>
+    <p>点击车型即可选用，<b>金色</b>表示该项最优。<span class="scroll-tip">左右滑动查看更多。</span></p>
+    <div class="stats-scroll" tabindex="0" role="region" aria-label="坦克属性表">
+      <table id="stats-table" aria-label="各车型的普通炮弹及车身属性">
+        <thead><tr><th scope="col">车型</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p>移速和弹速按每秒移动的像素计算。停火后，首发补弹需要等待，之后按补弹间隔逐发装填。</p>
+  </dialog>
+  <dialog class="help-dialog cabinet" id="help-dialog" aria-labelledby="help-title">
+    <div class="section-heading">
+      <h2 id="help-title">操作说明</h2>
+      <form method="dialog"><button class="close" type="submit" aria-label="关闭操作说明">×</button></form>
+    </div>
+    <dl class="help-controls">
+      <div><dt>移动</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> 或方向键</dd></div>
+      <div><dt>瞄准</dt><dd>移动鼠标</dd></div>
+      <div><dt>连续射击</dt><dd>按住鼠标左键或 <kbd>Space</kbd></dd></div>
+      <div><dt>施放技能</dt><dd><kbd>E</kbd> 和 <kbd>Q</kbd></dd></div>
+      <div><dt>暂停 / 继续</dt><dd><kbd>Esc</kbd></dd></div>
+    </dl>
+    <p>部署时点 E、Q 技能槽，各选一项技能。点选另一个槽里的技能可交换按键。自选技能会在换车时保留，点「使用推荐」可恢复随车搭配。</p>
+    <p>AI 会驾驶法师与你并肩作战。选择法师时，队友改为战士。普通炮弹碰墙会反弹，友军之间不会误伤。</p>
+    <p>触屏时用方向键移动，按住战场瞄准射击，轻触技能图标施放。</p>
+    <p>战场可选小型街巷、中型枢纽和大型峡谷。水路会减速，减速带会降低移速；草丛遮挡视线，传送门也会传送炮弹。</p>
+    <p>停火后弹仓会逐发恢复。驶过彩色道具箱即可拾取，特殊武器沿用射击键。</p>
+    <button id="help-catalog" type="button" class="secondary-button" aria-haspopup="dialog">查看道具图鉴</button>
+  </dialog>
+  <dialog class="help-dialog cabinet" id="catalog" aria-labelledby="catalog-title">
+    <div class="section-heading">
+      <h2 id="catalog-title">道具图鉴</h2>
+      <form method="dialog"><button class="close" type="submit" aria-label="关闭道具图鉴">×</button></form>
+    </div>
+    <p id="ammo-rules"></p>
+    <p>驶过箱子自动拾取。特殊武器占用一个道具槽，用完后可再拾取。护盾和无限弹药立即生效，可同时使用。</p>
+    <ul id="catalog-list"></ul>
+  </dialog>
+  <noscript>开启 JavaScript 后即可进入战场。</noscript>
+</body>
+</html>

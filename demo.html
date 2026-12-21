@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080b1d">
+  <title>双神大战 · 坦克轮播设计稿</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #080b1d;
+      --paper: #f4f5ff;
+      --muted: #aab1ce;
+      --line: #ffffff26;
+      --accent: #72e8ff;
+      --gold: #ffc94b;
+      --mono: "IBM Plex Mono", Consolas, monospace;
+      --sans: Inter, "Noto Sans SC", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+      font-family: var(--sans);
+      color: var(--paper);
+      background: var(--ink);
+      font-synthesis: none;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      min-width: 320px; min-height: 100svh; margin: 0; overflow: hidden;
+      background: radial-gradient(ellipse at 50% 43%, #26305b 0, #111731 43%, #080b1d 82%);
+    }
+    body::before {
+      position: fixed; inset: 0; z-index: -2; content: ""; pointer-events: none;
+      background: url("skyline.png") center / cover no-repeat; image-rendering: pixelated; opacity: .47;
+    }
+    body::after {
+      position: fixed; inset: 0; z-index: -1; content: ""; pointer-events: none;
+      background: linear-gradient(180deg, #080b1d9c 0, transparent 24% 58%, #080b1df2 100%);
+    }
+    button { color: inherit; font: inherit; cursor: pointer; }
+    button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+    button:disabled { opacity: .45; cursor: default; }
+    img { display: block; width: 100%; image-rendering: pixelated; user-select: none; -webkit-user-drag: none; }
+    [hidden] { display: none !important; }
+
+    .demo-head {
+      position: absolute; inset: 0 0 auto; z-index: 8; min-height: 82px; display: flex;
+      align-items: center; justify-content: space-between; gap: 24px; padding: 12px clamp(20px, 4vw, 72px);
+      background: linear-gradient(#070919db, #080b1d12); border-bottom: 1px solid #ffffff0c;
+    }
+    .identity { display: flex; align-items: center; gap: 16px; min-width: 190px; }
+    .identity img { width: clamp(135px, 12vw, 190px); }
+    .identity-copy { display: grid; gap: 2px; }
+    .identity-copy strong { font-size: 13px; letter-spacing: .13em; }
+    .identity-copy span { color: var(--muted); font-size: 10px; letter-spacing: .1em; }
+    .design-nav { display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .design-choice {
+      min-height: 40px; padding: 0 14px; color: #c6cce1; border: 1px solid transparent;
+      background: #11172b5c; text-align: left; transition: color .2s, background .2s, border-color .2s;
+    }
+    .design-choice:hover { color: var(--paper); border-color: #ffffff33; }
+    .design-choice[aria-selected="true"] { color: var(--paper); border-color: var(--accent); background: #4b779333; }
+    .design-choice b { margin-right: 8px; color: var(--accent); font: 700 11px var(--mono); }
+    .design-choice span { font-size: 13px; font-weight: 700; }
+    .head-actions { display: flex; align-items: center; justify-content: flex-end; gap: 16px; min-width: 190px; }
+    .rotation-button {
+      display: flex; align-items: center; gap: 9px; min-height: 38px; padding: 0 13px;
+      border: 1px solid #ffffff3a; background: #10152c99; font-size: 12px;
+    }
+    .rotation-button:hover { border-color: var(--gold); color: var(--gold); }
+    .rotation-mark { width: 8px; height: 8px; border: 1.5px solid currentColor; border-radius: 50%; }
+    .rotation-button[aria-pressed="true"] .rotation-mark { background: var(--gold); box-shadow: 0 0 11px var(--gold); }
+    .research-note { position: relative; color: #dfe3f4; font-size: 11px; }
+    .research-note summary { cursor: pointer; list-style: none; }
+    .research-note summary::-webkit-details-marker { display: none; }
+    .research-note summary::after { content: "⌄"; padding-left: 6px; color: var(--accent); }
+    .source-popover {
+      position: absolute; z-index: 20; top: calc(100% + 12px); right: 0; width: min(380px, 84vw); padding: 14px 16px;
+      color: var(--muted); background: #0d1328f2; border: 1px solid #ffffff38; box-shadow: 0 15px 50px #03040bbd;
+      line-height: 1.7;
+    }
+    .source-popover p { margin: 0 0 8px; }
+    .source-popover ul { margin: 0; padding-left: 17px; }
+    .source-popover li + li { margin-top: 5px; }
+    .source-popover a { color: #9feeff; }
+
+    .stage { position: absolute; inset: 82px 0 0; overflow: hidden; touch-action: pan-y; }
+    .stage-rotation { position: absolute; z-index: 7; top: 14px; right: clamp(20px, 4vw, 72px); }
+    .atmosphere {
+      position: absolute; z-index: 0; inset: 0; pointer-events: none;
+      background: radial-gradient(ellipse at 50% 47%, #789aff28, transparent 35%), linear-gradient(90deg, transparent 8%, #19204429 50%, transparent 92%);
+    }
+    .horizon {
+      position: absolute; z-index: 0; right: 0; bottom: 20%; left: 0; height: 1px;
+      background: linear-gradient(90deg, transparent, #6de8ff44 25% 75%, transparent);
+      box-shadow: 0 40px 90px 16px #597bff24;
+    }
+    .stage-content { position: absolute; z-index: 1; inset: 0 0 178px; }
+    .scene { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; }
+    .scene.is-current { display: flex; }
+    .scene-kicker {
+      position: absolute; z-index: 1; top: 8%; left: clamp(22px, 5vw, 90px); display: grid; gap: 7px;
+      text-shadow: 0 2px 12px #050711;
+    }
+    .scene-kicker span { color: var(--accent); font: 700 10px var(--mono); letter-spacing: .22em; }
+    .scene-kicker strong { font-size: clamp(24px, 3vw, 42px); letter-spacing: .045em; }
+    .scene-kicker small { max-width: 300px; color: #c0c6db; font-size: 12px; line-height: 1.6; }
+
+    /* 方案一把展品放在画面中央，一次只绘制当前坦克。 */
+    .single-display { position: relative; width: min(78vw, 1120px); height: min(62svh, 570px); display: grid; place-items: center; }
+    .single-display::before {
+      position: absolute; inset: 12% 8% 0; content: ""; border-radius: 50%;
+      background: radial-gradient(ellipse, #7792ff31, #3a56c018 43%, transparent 73%); filter: blur(9px);
+    }
+    .single-display::after {
+      position: absolute; right: 11%; bottom: 5%; left: 11%; height: 2px; content: "";
+      background: linear-gradient(90deg, transparent, #8deeff80, #dfc178a0, transparent);
+      box-shadow: 0 12px 45px 8px #688eff2e;
+    }
+    .single-display img { position: relative; width: min(100%, 980px); max-height: 100%; object-fit: contain; filter: drop-shadow(0 15px 0 #080b1d88) drop-shadow(0 0 42px #74c7ff24); }
+    .solo-index {
+      position: absolute; right: 2%; bottom: 9%; color: #dfe8ff; font: 500 clamp(12px, 1vw, 15px) var(--mono);
+      writing-mode: vertical-rl; letter-spacing: .16em;
+    }
+    .solo-index b { color: var(--accent); font-size: 22px; }
+
+    /* 方案二用独立网格车位排开三辆坦克，预览车不会盖住主车。 */
+    .gallery-scene { padding: 9% clamp(18px, 4vw, 68px) 3%; }
+    .gallery-row {
+      width: 100%; height: min(54svh, 525px); display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.85fr) minmax(0, 1fr);
+      align-items: center; gap: clamp(10px, 2vw, 30px);
+    }
+    .gallery-card, .gallery-center { min-width: 0; height: 100%; position: relative; display: grid; place-items: center; }
+    .gallery-card {
+      border: 0; background: none; opacity: .65; transition: opacity .22s ease, filter .22s ease;
+      filter: saturate(.7); overflow: hidden;
+    }
+    .gallery-card:hover { opacity: .9; filter: saturate(.95); }
+    .gallery-card img { width: 94%; max-height: 70%; object-fit: contain; filter: drop-shadow(0 9px 12px #03040b88); }
+    .gallery-card:first-child img { transform: perspective(800px) rotateY(12deg) scale(.88); }
+    .gallery-card:last-child img { transform: perspective(800px) rotateY(-12deg) scale(.88); }
+    .gallery-card span { position: absolute; bottom: 11%; color: #d9def2; font-size: clamp(13px, 1.4vw, 20px); font-weight: 700; }
+    .gallery-card small { position: absolute; bottom: 5%; color: #9ca4c2; font: 10px var(--mono); letter-spacing: .12em; }
+    .gallery-card:first-child span, .gallery-card:first-child small { left: 8%; }
+    .gallery-card:last-child span, .gallery-card:last-child small { right: 8%; }
+    .gallery-center { isolation: isolate; }
+    .gallery-center::before { position: absolute; z-index: -1; inset: 12% 4% 3%; content: ""; background: radial-gradient(ellipse, #89d8ff29, transparent 71%); }
+    .gallery-center img { width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 12px 13px #03040b9c); }
+    .gallery-center::after { position: absolute; right: 13%; bottom: 13%; left: 13%; height: 1px; content: ""; background: linear-gradient(90deg, transparent, #98edff94, transparent); }
+
+    /* 方案三把五个等宽展位排成一条检阅长廊。 */
+    .parade-scene { padding: 10% clamp(12px, 3vw, 52px) 2%; }
+    .parade-floor {
+      position: absolute; right: 0; bottom: 9%; left: 0; height: 1px;
+      background: linear-gradient(90deg, transparent, #72e8ff5e 15% 85%, transparent);
+      box-shadow: 0 18px 40px 10px #597bff21;
+    }
+    .parade-row { width: 100%; height: min(49svh, 535px); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; }
+    .parade-slot {
+      position: relative; min-width: 0; height: 82%; padding: 12px 4px 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 11px; border: 0; border-left: 1px solid #ffffff13;
+      color: #bec5dc; background: linear-gradient(180deg, transparent, #ffffff04); transition: color .22s, background .22s;
+    }
+    .parade-slot:last-child { border-right: 1px solid #ffffff13; }
+    .parade-slot:hover { color: var(--paper); background: linear-gradient(180deg, #ffffff08, #8fbbff0a); }
+    .parade-slot img { width: 90%; max-height: 60%; object-fit: contain; opacity: .63; filter: saturate(.66); transition: transform .28s, opacity .28s, filter .28s; }
+    .parade-slot strong { font-size: clamp(12px, 1.2vw, 17px); }
+    .parade-slot small { color: #8d96b5; font: 9px var(--mono); letter-spacing: .08em; }
+    .parade-slot[aria-current="true"] {
+      z-index: 2; color: white; background: linear-gradient(180deg, #91eaff13, #91eaff05);
+      box-shadow: inset 0 2px var(--accent), inset 0 -2px #69ddff70;
+    }
+    .parade-slot[aria-current="true"] img { transform: scale(1.1); opacity: 1; filter: saturate(1.08) drop-shadow(0 8px 12px #03040bbb); }
+
+    .scene-arrow {
+      position: absolute; z-index: 4; top: 44%; width: clamp(46px, 4vw, 62px); aspect-ratio: 1; display: grid; place-items: center;
+      color: #e9f5ff; border: 1px solid #a5c9ff4a; background: #0a1028a6; backdrop-filter: blur(8px);
+      font: 300 35px/1 var(--mono); transition: color .18s, border-color .18s, background .18s, transform .18s;
+    }
+    .scene-arrow:hover { color: var(--accent); border-color: var(--accent); background: #13223bd9; }
+    .scene-arrow:active { transform: scale(.94); }
+    .scene-arrow.prev { left: clamp(14px, 3vw, 48px); }
+    .scene-arrow.next { right: clamp(14px, 3vw, 48px); }
+
+    .selection-dock {
+      position: absolute; z-index: 6; right: 0; bottom: 0; left: 0; min-height: 178px; padding: 19px clamp(20px, 4vw, 72px) 21px;
+      display: grid; grid-template-columns: minmax(220px, .9fr) minmax(0, 2.5fr) minmax(180px, .8fr);
+      align-items: center; gap: clamp(18px, 3vw, 50px); border-top: 1px solid #ffffff20;
+      background: linear-gradient(180deg, #090d20b8, #090d20f0 16%, #090d20fa);
+      box-shadow: 0 -18px 56px #080b1d66;
+    }
+    .tank-id { min-width: 0; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 7px 12px; }
+    .tank-id small { grid-column: 1 / -1; color: var(--accent); font: 700 10px var(--mono); letter-spacing: .2em; }
+    .tank-id h1 { overflow: hidden; font-size: clamp(25px, 2.6vw, 37px); line-height: 1.1; white-space: nowrap; text-overflow: ellipsis; }
+    .tank-id h1 span { color: #a8b2d2; font-size: .52em; font-weight: 500; }
+    .tank-id p { grid-column: 1 / -1; margin: 0; overflow: hidden; color: #b1b9d1; font-size: 12px; line-height: 1.55; white-space: nowrap; text-overflow: ellipsis; }
+    .signature { justify-self: end; color: #eef5ff; font-size: 11px; white-space: nowrap; }
+    .signature kbd { display: inline-grid; width: 21px; height: 21px; margin-right: 5px; place-items: center; color: #111625; background: var(--gold); font: 800 11px var(--mono); }
+    .stats { min-width: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(8px, 1.4vw, 20px); }
+    .stat { min-width: 0; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px 5px; }
+    .stat span { overflow: hidden; color: #aeb7d1; font-size: 11px; white-space: nowrap; }
+    .stat strong { color: #f2f4ff; font: 700 clamp(10px, .9vw, 13px) var(--mono); white-space: nowrap; }
+    .stat i { grid-column: 1 / -1; position: relative; height: 4px; overflow: hidden; background: #343b59; }
+    .stat i::before { position: absolute; inset: 0 auto 0 0; width: var(--fill); content: ""; background: linear-gradient(90deg, #4cb6ff, #8df4ff); box-shadow: 0 0 10px #4acbff91; }
+    .dock-end { display: grid; justify-items: end; gap: 12px; }
+    .dock-help { color: #9ea8c6; font-size: 10px; white-space: nowrap; }
+    .position-count { color: var(--accent); font: 600 12px var(--mono); }
+    .position-count b { color: #f2f4ff; font-size: 20px; }
+    .selection-track { display: flex; gap: 5px; }
+    .track-dot { width: 19px; height: 3px; padding: 0; background: #69718c; border: 0; transition: width .2s, background .2s; }
+    .track-dot[aria-current="true"] { width: 42px; background: var(--accent); }
+    .live-announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+
+    @media (max-width: 920px) {
+      .demo-head { gap: 12px; padding-inline: 18px; }
+      .identity { min-width: 130px; gap: 8px; }
+      .identity img { width: 125px; }
+      .identity-copy { display: none; }
+      .design-nav { gap: 3px; }
+      .design-choice { min-height: 36px; padding-inline: 8px; }
+      .design-choice span { font-size: 11px; }
+      .head-actions { min-width: 104px; }
+      .research-note { display: none; }
+      .selection-dock { grid-template-columns: 1fr 2fr; gap: 16px; min-height: 166px; padding-inline: 22px; }
+      .dock-end { grid-column: 1 / -1; grid-row: 2; display: flex; align-items: center; justify-content: space-between; }
+      .stats { grid-column: 2; grid-row: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .tank-id { grid-column: 1; grid-row: 1; }
+      .signature { display: none; }
+      .selection-track { margin-left: auto; }
+      .dock-help { margin-right: auto; }
+      .gallery-row { grid-template-columns: minmax(0, .9fr) minmax(0, 1.6fr) minmax(0, .9fr); }
+    }
+    @media (max-width: 650px) {
+      body { overflow: auto; }
+      .demo-head { position: relative; min-height: 114px; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 9px 12px; }
+      .identity { justify-content: center; width: 100%; }
+      .identity img { width: 118px; }
+      .design-nav { width: 100%; }
+      .design-choice { flex: 1; min-height: 34px; text-align: center; }
+      .design-choice b { margin-right: 3px; }
+      .head-actions { position: absolute; top: 9px; right: 10px; min-width: 0; }
+      .rotation-button { min-height: 31px; padding-inline: 8px; font-size: 10px; }
+      .stage { position: relative; inset: auto; height: max(680px, calc(100svh - 114px)); min-height: 620px; }
+      .stage-content { inset: 0 0 244px; }
+      .scene-kicker { top: 5%; left: 5%; }
+      .scene-kicker strong { font-size: 23px; }
+      .scene-kicker small { max-width: 245px; font-size: 10px; }
+      .single-display { width: 98vw; height: 48svh; }
+      .single-display img { width: 94%; }
+      .gallery-scene { padding: 24% 3% 3%; }
+      .gallery-scene { padding-top: 22%; }
+      .gallery-row { height: 38svh; grid-template-columns: minmax(0, .85fr) minmax(0, 1.5fr) minmax(0, .85fr); gap: 3px; }
+      .gallery-card img { width: 100%; max-height: 56%; }
+      .gallery-card span { bottom: 17%; font-size: 11px; }
+      .gallery-card small { bottom: 10%; font-size: 8px; }
+      .parade-scene { padding: 18% 3% 4%; }
+      .parade-row { height: 38svh; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      .parade-slot { padding-inline: 1px; gap: 8px; }
+      .parade-slot img { width: 90%; }
+      .parade-slot strong { font-size: 10px; }
+      .parade-slot small { font-size: 7px; }
+      .scene-arrow { top: 49%; width: 38px; font-size: 26px; }
+      .scene-arrow.prev { left: 3px; }
+      .scene-arrow.next { right: 3px; }
+      .selection-dock { position: absolute; min-height: 244px; grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; gap: 14px; padding: 15px 16px 13px; }
+      .tank-id { grid-row: 1; }
+      .tank-id h1 { font-size: 26px; }
+      .tank-id p { white-space: normal; }
+      .stats { grid-column: 1; grid-row: 2; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 13px; }
+      .stat span { font-size: 10px; }
+      .stat strong { font-size: 10px; }
+      .dock-end { grid-column: 1; grid-row: 3; }
+      .dock-help { font-size: 9px; }
+      .position-count { display: none; }
+      .track-dot { width: 15px; }
+      .track-dot[aria-current="true"] { width: 30px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="demo-head">
+    <div class="identity">
+      <img src="logo.png" alt="TANK ARENA">
+      <div class="identity-copy"><strong>轮播体验提案</strong><span>FULLSCREEN HANGAR STUDY</span></div>
+    </div>
+    <nav class="design-nav" role="group" aria-label="轮播设计方案">
+      <button class="design-choice" id="tab-spotlight" type="button" aria-pressed="true" aria-controls="demo-panel" data-design="spotlight"><b>01</b><span>聚光展车</span></button>
+      <button class="design-choice" id="tab-gallery" type="button" aria-pressed="false" aria-controls="demo-panel" data-design="gallery"><b>02</b><span>三车封面流</span></button>
+      <button class="design-choice" id="tab-parade" type="button" aria-pressed="false" aria-controls="demo-panel" data-design="parade"><b>03</b><span>五车检阅道</span></button>
+    </nav>
+    <div class="head-actions">
+      <details class="research-note">
+        <summary>设计依据</summary>
+        <div class="source-popover">
+          <p>本稿把车型本身留作主画面，把导航压到边缘和底部。切换方向、停留节奏和暂停状态保持可控。</p>
+          <ul>
+            <li><a href="https://www.jonoyuen.com/work/mazda-car-configurator" target="_blank" rel="noreferrer">Mazda 配置器案例</a>把大部分画面留给车辆。</li>
+            <li><a href="https://www.w3.org/WAI/tutorials/carousels/" target="_blank" rel="noreferrer">W3C WAI 轮播指南</a>要求轮播可由键盘操作，自动播放需要暂停。</li>
+            <li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/carousel/" target="_blank" rel="noreferrer">WAI-ARIA 轮播模式</a>建议提供上一项、下一项和直接选择入口。</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+  </header>
+
+  <main class="stage" id="demo-panel" role="region" aria-roledescription="轮播" aria-label="坦克全屏展示" aria-labelledby="tab-spotlight" data-design="spotlight">
+    <button class="rotation-button stage-rotation" id="rotation-button" type="button"><i class="rotation-mark" aria-hidden="true"></i><span>自动巡展</span></button>
+    <div class="atmosphere" aria-hidden="true"></div>
+    <div class="horizon" aria-hidden="true"></div>
+    <div class="stage-content" id="stage-content">
+      <section class="scene scene-spotlight is-current" role="group" aria-roledescription="画面" aria-label="聚光展车">
+        <div class="scene-kicker"><span>ARMORED DIVISION · 选型展示</span><strong>一车一幕</strong><small>全屏聚焦当前坦克，翻页时上一辆先退场，再展示下一辆。</small></div>
+        <figure class="single-display"><img class="solo-art" src="warrior.png" alt="战士坦克"></figure>
+        <div class="solo-index"><b class="solo-current">01</b> / 08</div>
+      </section>
+
+      <section class="scene scene-gallery gallery-scene" role="group" aria-roledescription="画面" aria-label="三车封面流" aria-hidden="true">
+        <div class="scene-kicker"><span>SHOWROOM · 03 VEHICLES</span><strong>中央主展 · 邻车预览</strong><small>三辆车各占独立展位，主展车更大，两侧车型保持间隔。</small></div>
+        <div class="gallery-row">
+          <button class="gallery-card gallery-prev" type="button" data-shift="-1" aria-label="选择上一辆坦克">
+            <img src="rapid.png" alt="速射坦克"><span></span><small>PREVIOUS</small>
+          </button>
+          <figure class="gallery-center"><img class="gallery-active" src="warrior.png" alt="战士坦克"></figure>
+          <button class="gallery-card gallery-next" type="button" data-shift="1" aria-label="选择下一辆坦克">
+            <img src="mage.png" alt="法师坦克"><span></span><small>NEXT</small>
+          </button>
+        </div>
+      </section>
+
+      <section class="scene scene-parade parade-scene" role="group" aria-roledescription="画面" aria-label="五车检阅道" aria-hidden="true">
+        <div class="scene-kicker"><span>ARMORED PARADE · 05 BAYS</span><strong>整列阅兵 · 连续浏览</strong><small>横向检阅五个车型位，当前车型高亮。点击任一展位直接选择。</small></div>
+        <div class="parade-floor" aria-hidden="true"></div>
+        <div class="parade-row" id="parade-row"></div>
+      </section>
+    </div>
+
+    <button class="scene-arrow prev" id="previous" type="button" aria-label="上一辆坦克">‹</button>
+    <button class="scene-arrow next" id="next" type="button" aria-label="下一辆坦克">›</button>
+
+    <section class="selection-dock" aria-label="当前坦克资料">
+      <div class="tank-id" aria-live="polite">
+        <small id="tank-kicker">驾驶员选择 · 01 / 08</small>
+        <h1 id="tank-name">战士 <span>GPT</span></h1>
+        <p id="tank-description"></p>
+        <div class="signature"><kbd>E</kbd><span id="signature-name"></span></div>
+      </div>
+      <div class="stats" id="stats" aria-label="坦克属性"></div>
+      <div class="dock-end">
+        <span class="dock-help">← → 切换 · 滚轮浏览 · 点击展位</span>
+        <span class="position-count"><b id="position-current">01</b> / 08</span>
+        <div class="selection-track" id="selection-track" aria-label="直接选择坦克"></div>
+      </div>
+    </section>
+    <div class="live-announcement" id="announcement" role="status" aria-live="polite"></div>
+  </main>
+
+  <script src="engine.js"></script>
+  <script>
+    (() => {
+      const roles = window.TankEngine.ROLES;
+      const ids = Object.keys(roles);
+      const tabs = [...document.querySelectorAll('.design-choice')];
+      const stage = document.querySelector('.stage');
+      const presentation = document.getElementById('stage-content');
+      const track = document.getElementById('selection-track');
+      const parade = document.getElementById('parade-row');
+      const rotationButton = document.getElementById('rotation-button');
+      const announcement = document.getElementById('announcement');
+      const getRole = index => roles[ids[(index + ids.length) % ids.length]];
+      let selected = 0;
+      let design = 'spotlight';
+      let targetIndex = 0;
+      let transitionBusy = false;
+      let rotationTimer;
+      let wheelDelta = 0;
+      let wheelTimer;
+      let pointerStart;
+
+      const statSpecs = [
+        { label: '装甲耐久', value: tank => tank.maxHp, unit: ' HP', max: 205 },
+        { label: '机动速度', value: tank => tank.speed, unit: ' px/s', max: 270 },
+        { label: '弹仓容量', value: tank => tank.magazine.capacity, unit: ' 发', max: 12 },
+        { label: '炮弹速度', value: tank => tank.bulletSpeed, unit: ' px/s', max: 965 },
+        { label: '射击频率', value: tank => +(1 / tank.fireInterval).toFixed(1), unit: ' 发/s', max: 8 },
+        { label: '单发伤害', value: tank => tank.damage, unit: ' HP', max: 31 },
+      ];
+
+      function twoDigits(value) {
+        return String(value + 1).padStart(2, '0');
+      }
+
+      function imageFor(id) {
+        return id + '.png';
+      }
+
+      function createControls() {
+        for (const [index, id] of ids.entries()) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'track-dot';
+          button.dataset.index = index;
+          button.setAttribute('aria-label', '选择 ' + roles[id].name + ' 坦克');
+          button.addEventListener('click', () => selectTank(index));
+          track.append(button);
+        }
+        for (let offset = -2; offset <= 2; offset += 1) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'parade-slot';
+          button.dataset.offset = offset;
+          button.innerHTML = '<img alt=""><strong></strong><small></small>';
+          button.addEventListener('click', () => selectTank(selected + Number(button.dataset.offset)));
+          parade.append(button);
+        }
+        for (const spec of statSpecs) {
+          const item = document.createElement('div');
+          item.className = 'stat';
+          item.innerHTML = '<span></span><strong></strong><i aria-hidden="true"></i>';
+          item.title = spec.label;
+          item.dataset.stat = spec.label;
+          document.getElementById('stats').append(item);
+        }
+      }
+
+      function fillImage(image, id, label) {
+        image.src = imageFor(id);
+        image.alt = label + '坦克';
+      }
+
+      function render() {
+        const tank = getRole(selected);
+        const id = ids[selected];
+        const label = tank.name;
+        const serial = twoDigits(selected);
+        const solo = document.querySelector('.solo-art');
+        fillImage(solo, id, label);
+        document.querySelector('.solo-current').textContent = serial;
+
+        for (const preview of document.querySelectorAll('.gallery-card')) {
+          const offset = Number(preview.dataset.shift);
+          const previewTank = getRole(selected + offset);
+          fillImage(preview.querySelector('img'), ids[(selected + offset + ids.length) % ids.length], previewTank.name);
+          preview.querySelector('span').textContent = previewTank.name;
+          preview.setAttribute('aria-label', '选择 ' + previewTank.name + ' 坦克');
+        }
+        fillImage(document.querySelector('.gallery-active'), id, label);
+
+        for (const slot of parade.querySelectorAll('.parade-slot')) {
+          const offset = Number(slot.dataset.offset);
+          const paradeIndex = (selected + offset + ids.length) % ids.length;
+          const paradeTank = roles[ids[paradeIndex]];
+          fillImage(slot.querySelector('img'), ids[paradeIndex], paradeTank.name);
+          slot.querySelector('strong').textContent = paradeTank.name;
+          slot.querySelector('small').textContent = 'TANK ' + twoDigits(paradeIndex);
+          slot.setAttribute('aria-label', '选择 ' + paradeTank.name + ' 坦克');
+          slot.setAttribute('aria-current', offset === 0 ? 'true' : 'false');
+        }
+
+        document.getElementById('tank-kicker').textContent = '驾驶员选择 · ' + serial + ' / ' + String(ids.length).padStart(2, '0');
+        document.getElementById('tank-name').innerHTML = label + ' <span>' + tank.label + '</span>';
+        document.getElementById('tank-description').textContent = tank.description;
+        document.getElementById('signature-name').textContent = tank.signatureSkill.name;
+        document.getElementById('position-current').textContent = serial;
+        announcement.textContent = '已选择 ' + label + '，' + serial + ' / ' + String(ids.length).padStart(2, '0');
+
+        [...track.children].forEach((button, index) => {
+          button.setAttribute('aria-current', index === selected ? 'true' : 'false');
+        });
+        document.querySelectorAll('.stat').forEach((item, index) => {
+          const stat = statSpecs[index];
+          const value = stat.value(tank);
+          item.querySelector('span').textContent = stat.label;
+          item.querySelector('strong').textContent = value + stat.unit;
+          item.querySelector('i').style.setProperty('--fill', Math.max(8, Math.round(value / stat.max * 100)) + '%');
+          item.title = stat.label + '：' + value + stat.unit;
+        });
+      }
+
+      function setDesign(nextDesign) {
+        design = nextDesign;
+        stage.dataset.design = design;
+        for (const tab of tabs) {
+          const active = tab.dataset.design === design;
+          tab.setAttribute('aria-pressed', String(active));
+        }
+        const activeScene = document.querySelector('.scene-' + design);
+        document.getElementById('demo-panel').setAttribute('aria-labelledby', 'tab-' + design);
+        for (const scene of document.querySelectorAll('.scene')) {
+          const active = scene === activeScene;
+          scene.classList.toggle('is-current', active);
+          scene.setAttribute('aria-hidden', String(!active));
+        }
+      }
+
+      function selectTank(index) {
+        const next = (index + ids.length) % ids.length;
+        if (next === targetIndex) return;
+        const directDistance = Math.abs(next - targetIndex);
+        const direction = next > targetIndex
+          ? next - targetIndex <= ids.length / 2 ? 1 : -1
+          : targetIndex - next <= ids.length / 2 ? -1 : 1;
+        queueStep(direction, Math.min(directDistance, ids.length - directDistance));
+      }
+
+      function queueStep(direction, count = 1) {
+        targetIndex = (targetIndex + direction * count + ids.length * count) % ids.length;
+        if (!transitionBusy) processQueue();
+      }
+
+      async function processQueue() {
+        transitionBusy = true;
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        while (selected !== targetIndex) {
+          const forwardSteps = (targetIndex - selected + ids.length) % ids.length;
+          const direction = forwardSteps <= ids.length / 2 ? 1 : -1;
+          const offset = direction > 0 ? -34 : 34;
+          if (!reducedMotion) {
+            const leaving = presentation.animate([
+              { opacity: 1, transform: 'translateX(0)' },
+              { opacity: 0, transform: 'translateX(' + offset + 'px)' },
+            ], { duration: 150, easing: 'ease-in', fill: 'both' });
+            await leaving.finished.catch(() => {});
+            leaving.cancel();
+          }
+          selected = (selected + direction + ids.length) % ids.length;
+          render();
+          if (!reducedMotion) {
+            const entering = presentation.animate([
+              { opacity: 0, transform: 'translateX(' + -offset + 'px)' },
+              { opacity: 1, transform: 'translateX(0)' },
+            ], { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' });
+            await entering.finished.catch(() => {});
+            entering.cancel();
+          }
+        }
+        transitionBusy = false;
+      }
+
+      function stopRotation() {
+        window.clearInterval(rotationTimer);
+        rotationTimer = undefined;
+        rotationButton.querySelector('span').textContent = '自动巡展';
+      }
+
+      rotationButton.addEventListener('click', () => {
+        if (rotationTimer) {
+          stopRotation();
+          return;
+        }
+        rotationButton.querySelector('span').textContent = '暂停巡展';
+        rotationTimer = window.setInterval(() => queueStep(1), 4200);
+      });
+      stage.addEventListener('pointerenter', stopRotation);
+      stage.addEventListener('focusin', stopRotation);
+      document.getElementById('previous').addEventListener('click', () => queueStep(-1));
+      document.getElementById('next').addEventListener('click', () => queueStep(1));
+      for (const tab of tabs) tab.addEventListener('click', () => setDesign(tab.dataset.design));
+      stage.addEventListener('wheel', event => {
+        const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+        if (Math.abs(delta) < 16) return;
+        event.preventDefault();
+        wheelDelta += delta;
+        window.clearTimeout(wheelTimer);
+        wheelTimer = window.setTimeout(() => {
+          queueStep(wheelDelta > 0 ? 1 : -1);
+          wheelDelta = 0;
+        }, 100);
+      }, { passive: false });
+      stage.addEventListener('pointerdown', event => {
+        if (event.button !== 0 || event.target.closest('button')) return;
+        pointerStart = { x: event.clientX, y: event.clientY, id: event.pointerId };
+        stage.setPointerCapture(event.pointerId);
+      });
+      stage.addEventListener('pointerup', event => {
+        if (!pointerStart || pointerStart.id !== event.pointerId) return;
+        const movedX = event.clientX - pointerStart.x;
+        const movedY = event.clientY - pointerStart.y;
+        pointerStart = undefined;
+        if (Math.abs(movedX) > 58 && Math.abs(movedX) > Math.abs(movedY) * 1.15) queueStep(movedX < 0 ? 1 : -1);
+      });
+      stage.addEventListener('pointercancel', () => { pointerStart = undefined; });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) stopRotation();
+      });
+      window.addEventListener('keydown', event => {
+        if (event.altKey || event.ctrlKey || event.metaKey || document.querySelector('details[open]')) return;
+        const selectedTab = event.target.closest?.('.design-choice');
+        if (selectedTab && (event.code === 'ArrowLeft' || event.code === 'ArrowRight')) {
+          event.preventDefault();
+          const activeIndex = tabs.indexOf(selectedTab);
+          const direction = event.code === 'ArrowRight' ? 1 : -1;
+          const nextTab = tabs[(activeIndex + direction + tabs.length) % tabs.length];
+          setDesign(nextTab.dataset.design);
+          nextTab.focus();
+          return;
+        }
+        if (event.code === 'ArrowLeft') { event.preventDefault(); queueStep(-1); }
+        if (event.code === 'ArrowRight') { event.preventDefault(); queueStep(1); }
+      });
+
+      for (const id of ids) {
+        const image = new Image();
+        image.src = imageFor(id);
+      }
+      createControls();
+      render();
+    })();
+  </script>
+</body>
+</html>

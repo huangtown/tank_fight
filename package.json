@@ -1,0 +1,16 @@
+{
+  "name": "tank-arena",
+  "version": "0.1.0",
+  "private": true,
+  "description": "双神大战 TANK ARENA 的可持续开发工程",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "node scripts/dev-server.mjs",
+    "check": "node scripts/check.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "verify": "npm run check && npm test"
+  }
+}

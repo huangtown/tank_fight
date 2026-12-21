@@ -1,0 +1,92 @@
+- generic [ref=f4e1]:
+  - banner [ref=f4e2]:
+    - img "TANK ARENA" [ref=f4e4]
+    - generic [ref=f4e5]:
+      - button "音效关" [ref=f4e6] [cursor=pointer]
+      - button "操作说明" [ref=f4e9] [cursor=pointer]
+      - button "全屏" [ref=f4e12] [cursor=pointer]
+  - main [ref=f4e14]:
+    - generic [ref=f4e152]:
+      - region "坦克竞技场" [ref=f4e153]:
+        - generic [ref=f4e154]:
+          - generic [ref=f4e155]: 双神大战
+          - generic [ref=f4e157]: 交战中
+          - generic [ref=f4e160]:
+            - generic [ref=f4e161]: 豆包 14 / 15
+            - time [ref=f4e162]: 00:01
+            - button "暂停" [ref=f4e163] [cursor=pointer]
+        - generic [ref=f4e166]:
+          - generic "作战地图。WASD 移动，鼠标瞄准，左键射击，E 和 Q 使用技能。驶过道具箱拾取，射击键使用特殊武器。" [active] [ref=f4e167]
+          - generic: 作战开始
+      - complementary "作战数据" [ref=f4e168]:
+        - generic [ref=f4e169]:
+          - heading "已击败豆包" [level=2] [ref=f4e170]
+          - generic [ref=f4e172]:
+            - strong [ref=f4e173]: "01"
+            - generic [ref=f4e174]: /
+            - generic [ref=f4e175]: "15"
+          - progressbar "敌方坦克击败进度" [ref=f4e176]
+        - generic [ref=f4e192]:
+          - heading "友方编队" [level=2] [ref=f4e193]
+          - generic [ref=f4e197]:
+            - generic [ref=f4e198]:
+              - strong [ref=f4e199]: 战士
+              - generic [ref=f4e200]: 你
+              - generic [ref=f4e201]: "150"
+            - meter "玩家生命值" [ref=f4e202]
+          - generic [ref=f4e206]:
+            - generic [ref=f4e207]:
+              - strong [ref=f4e208]: 法师
+              - generic [ref=f4e209]: AI 队友
+              - generic [ref=f4e210]: "115"
+            - meter "队友生命值" [ref=f4e211]
+        - region "弹仓和战场道具" [ref=f4e213]:
+          - generic [ref=f4e214]:
+            - generic [ref=f4e215]:
+              - heading "弹仓" [level=2] [ref=f4e216]
+              - strong [ref=f4e217]: 6 / 6
+            - meter "普通炮弹余量" [ref=f4e218]
+          - button "道具槽 驶过道具箱拾取" [ref=f4e225] [cursor=pointer]:
+            - generic [aria-hidden] [ref=f4e226]: +
+            - generic [ref=f4e227]:
+              - strong [ref=f4e228]: 道具槽
+              - generic [ref=f4e229]: 驶过道具箱拾取
+            - generic [aria-hidden] [ref=f4e230]: ›
+        - generic [ref=f4e231]:
+          - heading "战士技能" [level=2] [ref=f4e232]
+          - generic [ref=f4e235]:
+            - generic "本命技能 · 固定" [ref=f4e238]: E
+            - generic [ref=f4e239]:
+              - strong [ref=f4e240]: 冲锋
+              - generic [ref=f4e241]: 朝准星突进，撞击前方敌人。
+            - generic "技能就绪" [ref=f4e242]: 就绪 · 本命
+          - generic [ref=f4e243]:
+            - generic [ref=f4e244]: Q
+            - generic [ref=f4e247]:
+              - strong [ref=f4e248]: 护盾
+              - generic [ref=f4e249]: 为自己与附近队友抵挡大部分伤害。
+            - generic "技能就绪" [ref=f4e250]: 就绪
+          - generic [ref=f4e251]:
+            - generic [ref=f4e252]: R
+            - generic [ref=f4e255]:
+              - strong [ref=f4e256]: 镜面反射
+              - generic [ref=f4e257]: 展开镜面护盾 2.4 秒，反弹命中的敌方炮弹。
+            - generic "技能就绪" [ref=f4e258]: 就绪
+  - contentinfo "快捷操作" [ref=f4e136]:
+    - generic [ref=f4e137]:
+      - generic [ref=f4e138]:
+        - generic [ref=f4e139]: W
+        - generic [ref=f4e140]: A
+        - generic [ref=f4e141]: S
+        - generic [ref=f4e142]: D
+      - text: 移动
+    - generic [ref=f4e143]: 瞄准 / 射击
+    - generic [ref=f4e145]:
+      - generic [ref=f4e146]:
+        - generic [ref=f4e147]: E
+        - generic [ref=f4e148]: Q
+        - generic [ref=f4e149]: R
+      - text: 技能
+    - generic [ref=f4e150]:
+      - generic [ref=f4e151]: Esc
+      - text: 暂停
