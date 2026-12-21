@@ -8,7 +8,7 @@ const files = [
   'src/core/game-engine.mjs', 'src/render/canvas-renderer.mjs', 'src/audio/web-audio.mjs',
   'src/ui/tank-garage.mjs', 'src/app/game-app.mjs', 'src/main.mjs', 'scripts/dev-server.mjs',
   'src/content/catalog.mjs', 'src/core/simulation.mjs', 'src/platform/save.mjs',
-  'src/content/maps.mjs',
+  'src/content/maps.mjs', 'scripts/stress.mjs',
   'tests/project.test.mjs', 'tests/maps-and-projectiles.test.mjs',
 ];
 

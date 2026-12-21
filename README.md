@@ -44,6 +44,7 @@ npm run dev
 ```powershell
 npm run check
 npm test
+npm run stress
 npm run verify
 ```
 
