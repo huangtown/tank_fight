@@ -106,9 +106,9 @@ main { display: grid; grid-row: 2; align-items: center; min-width: 0; }
     opacity .42s ease, filter .68s ease;
 }
 .machine-name {
-  position: absolute; z-index: 1; left: 50%; bottom: -.95em; transform: translateX(-50%);
-  color: #fff1c7; font-size: clamp(31px, 4vw, 56px); font-weight: 900; line-height: 1;
-  letter-spacing: .12em; white-space: nowrap; text-shadow: 0 3px 0 #09091c, 0 0 12px #09091c, 0 0 24px #ffb52b88;
+  position: absolute; z-index: 1; left: 50%; bottom: -.25em; transform: translateX(-50%);
+  color: #fff1c7; font-size: clamp(27px, 3vw, 42px); font-weight: 900; line-height: 1;
+  letter-spacing: .1em; white-space: nowrap; text-shadow: 0 3px 0 #09091c, 0 0 12px #09091c, 0 0 24px #ffb52b88;
   opacity: 0; transition: opacity .3s ease;
 }
 .machine[data-lane="0"] .machine-name { opacity: 1; }
@@ -1104,7 +1104,7 @@ body:not([data-screen="deploy"]) { --header: clamp(48px, 7.5svh, 78px); --foot: 
 }
 
 @media (max-width: 700px) {
-  .machine-name { font-size: clamp(28px, 8vw, 39px); bottom: -.9em; }
+  .machine-name { font-size: clamp(25px, 7vw, 34px); bottom: -.25em; }
   .selected-tank-stats {
     display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; padding: 10px 12px 14px;
     border-block: 1px solid #ffffff20; background: #0d142acc;
