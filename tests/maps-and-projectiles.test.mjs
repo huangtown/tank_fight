@@ -220,5 +220,6 @@ test('damage creates readable combat feedback without changing damage totals', (
     stepMatch(game, { aimX: enemy.x, aimY: enemy.y, fire: true, firePressed: frame === 0 }, 1 / 60);
   }
   assert.ok(enemy.hp < hp);
+  assert.equal(game.score, 0);
   assert.ok(game.effects.some(effect => effect.type === 'damage' && effect.value > 0));
 });

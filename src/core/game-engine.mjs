@@ -215,7 +215,7 @@ const api = (() => {
       portals: world.portals, centers: world.centers, routes: world.routes, pickupSpawns: world.pickupSpawns,
       bullets: [], effects: [], events: [],
       pickups: [], mines: [], laserPath: null, nextPickupAt: 0, nextInfiniteAt: 0,
-      kills: 0, playerKills: 0, allyKills: 0, totalEnemies: enemies.length, wave: 1,
+      kills: 0, playerKills: 0, allyKills: 0, score: 0, totalEnemies: enemies.length, wave: 1,
     };
   }
 
@@ -845,6 +845,8 @@ const api = (() => {
       game.kills += 1;
       if (source === 'player') game.playerKills += 1;
       if (source === 'ally') game.allyKills += 1;
+      const baseScore = tank.kind === 'heavy' ? 220 : tank.kind === 'guard' ? 150 : 100;
+      game.score += baseScore + (source === 'player' ? 50 : 0);
     }
     game.events.push({ type: 'kill', team: tank.team, kind: tank.kind || tank.role, source });
   }

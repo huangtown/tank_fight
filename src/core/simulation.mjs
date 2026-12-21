@@ -23,6 +23,7 @@ export function getMatchSummary(game) {
     status: game.status,
     time: game.time,
     kills: game.kills,
+    score: game.score,
     playerKills: game.playerKills,
     allyKills: game.allyKills,
     player: {

@@ -43,7 +43,7 @@ const gameApp = (() => {
   let noticeTimeout;
 
   const hud = {
-    killCount: byId('kill-count'), total: byId('enemy-total'), progress: byId('kill-progress'),
+    killCount: byId('kill-count'), total: byId('enemy-total'), progress: byId('kill-progress'), score: byId('score-label'),
     wave: byId('wave-label'), time: byId('battle-time'), skillTitle: byId('skills-title'), map: byId('map-tag'),
     status: byId('status-tag'), statusLabel: byId('status-label'),
     player: { name: byId('player-role'), hp: byId('player-hp'), meter: byId('player-health') },
@@ -185,7 +185,7 @@ const gameApp = (() => {
     }
     const clock = formatTime(game.time);
     const signature = [
-      state, clock, game.kills, Math.ceil(player.hp), Math.ceil(game.ally.hp), ...cooldowns,
+      state, clock, game.kills, game.score, Math.ceil(player.hp), Math.ceil(game.ally.hp), ...cooldowns,
       player.ammo, player.item?.kind, player.item?.ammo, Math.ceil(player.infinite), Math.ceil(player.reflect),
     ].join('|');
     if (lastHud === signature) return;
@@ -200,6 +200,7 @@ const gameApp = (() => {
     hud.time.textContent = clock;
     hud.time.dateTime = `PT${Math.floor(game.time)}S`;
     hud.killCount.textContent = String(game.kills).padStart(2, '0');
+    hud.score.textContent = `得分 ${String(game.score).padStart(5, '0')}`;
     hud.total.textContent = game.totalEnemies;
     hud.progress.setAttribute('aria-valuenow', game.kills);
     for (let i = 0; i < progressSegments.length; i += 1) {
@@ -316,7 +317,7 @@ const gameApp = (() => {
     announcement.hidden = true;
     byId('result-screen').dataset.outcome = game.status;
     byId('result-title').textContent = victory ? '作战胜利' : '坦克已被击毁';
-    byId('result-summary').textContent = `击败 ${game.kills} / ${game.totalEnemies} 台敌军 · 用时 ${formatTime(game.time)}`;
+    byId('result-summary').textContent = `${game.mapName} · 得分 ${game.score} · 击败 ${game.kills} / ${game.totalEnemies} 台敌军 · 用时 ${formatTime(game.time)}`;
     byId('result-kills').textContent = `你击败 ${game.playerKills} 台 · 队友击败 ${game.allyKills} 台`;
     showScreen('result');
     byId('retry-button').focus({ preventScroll: true });

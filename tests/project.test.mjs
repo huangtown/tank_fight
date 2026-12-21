@@ -34,6 +34,7 @@ test('simulation adapter returns a deterministic match summary', () => {
   const second = getMatchSummary(createMatch({ role: 'rapid', seed: 7 }));
   assert.deepEqual(first, second);
   assert.equal(first.player.maxHp, tanks.rapid.maxHp);
+  assert.equal(first.score, 0);
 });
 
 test('save data is versioned and safely parsed', () => {
