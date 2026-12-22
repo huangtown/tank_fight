@@ -1,6 +1,6 @@
 {
   "name": "tank-arena",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "private": true,
   "description": "双神大战 TANK ARENA 的可持续开发工程",
   "type": "commonjs",

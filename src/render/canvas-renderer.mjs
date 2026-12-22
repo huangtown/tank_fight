@@ -78,7 +78,10 @@ const renderer = (() => {
         cachedPortals = game.portals;
       }
 
-      context.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
+      const shake = Math.min(5, (game.shake || 0) * 5);
+      const shakeX = shake ? Math.sin(game.time * 91) * shake : 0;
+      const shakeY = shake ? Math.cos(game.time * 113) * shake : 0;
+      context.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, shakeX * pixelWidth / width, shakeY * pixelHeight / height);
       context.imageSmoothingEnabled = false;
       context.drawImage(terrain, 0, 0);
 
@@ -455,7 +458,8 @@ const renderer = (() => {
     const sprite = sprites[kind || role] || sprites.warrior;
     const scale = radius / 16;
     ctx.save();
-    ctx.translate(Math.round(x), Math.round(y));
+    const recoil = tank.recoil || 0;
+    ctx.translate(Math.round(x - Math.cos(angle) * recoil * 4), Math.round(y - Math.sin(angle) * recoil * 4));
 
     if (team !== 'enemy') {
       ctx.globalAlpha = 0.10;

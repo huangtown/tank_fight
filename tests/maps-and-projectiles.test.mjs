@@ -223,3 +223,24 @@ test('damage creates readable combat feedback without changing damage totals', (
   assert.equal(game.score, 0);
   assert.ok(game.effects.some(effect => effect.type === 'damage' && effect.value > 0));
 });
+
+test('projectiles damage allied tanks while excluding their firing tank', () => {
+  const game = createMatch({ seed: 37 });
+  disableCombatants(game);
+  const ally = game.ally;
+  ally.alive = true;
+  ally.active = true;
+  game.player.x = 200;
+  game.player.y = 200;
+  ally.x = 265;
+  ally.y = 200;
+  ally.hp = ally.maxHp;
+  game.bullets.push({
+    x: game.player.x + game.player.radius + 5, y: game.player.y, vx: 600, vy: 0,
+    team: 'player', ownerId: 'player', type: 'shell', radius: 5, damage: 15, ttl: 1, bounces: 0,
+  });
+  stepMatch(game, {}, 0.08);
+  assert.ok(ally.hp < ally.maxHp);
+  assert.equal(game.player.hp, game.player.maxHp);
+  assert.ok(game.shake > 0);
+});

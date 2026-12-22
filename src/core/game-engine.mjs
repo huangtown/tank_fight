@@ -155,7 +155,7 @@ const api = (() => {
       weapon: 0, fireRemainder: 0,
       ammo: magazine.capacity, reload: 0, reloadDuration: magazine.delay, infinite: 0, reflect: 0,
       shield: 0, slow: 0, flash: 0, dash: 0, dashAngle: 0, dashHits: new Set(),
-      trail: 0, aimWarning: 0, portalCooldown: 0, visibleToPlayer: true,
+      trail: 0, aimWarning: 0, portalCooldown: 0, visibleToPlayer: true, recoil: 0,
     };
   }
 
@@ -215,7 +215,7 @@ const api = (() => {
       portals: world.portals, centers: world.centers, routes: world.routes, pickupSpawns: world.pickupSpawns,
       bullets: [], effects: [], events: [],
       pickups: [], mines: [], laserPath: null, nextPickupAt: 0, nextInfiniteAt: 0,
-      kills: 0, playerKills: 0, allyKills: 0, score: 0, totalEnemies: enemies.length, wave: 1,
+      kills: 0, playerKills: 0, allyKills: 0, score: 0, shake: 0, totalEnemies: enemies.length, wave: 1,
     };
   }
 
@@ -235,6 +235,9 @@ const api = (() => {
   }
 
   function effect(game, type, tank, duration, radius, extra) {
+    if (['impact', 'ricochet', 'detonate', 'explosion'].includes(type)) {
+      game.shake = Math.max(game.shake || 0, type === 'explosion' || type === 'detonate' ? 0.9 : 0.42);
+    }
     game.effects.push({
       type, team: tank.team, x: tank.x, y: tank.y, angle: tank.angle, age: 0, duration, radius, ...extra,
     });
@@ -723,7 +726,8 @@ const api = (() => {
     const muzzle = Math.min(offset, Math.max(0, offset * contact - 0.1));
     const x = tank.x + dx * muzzle;
     const y = tank.y + dy * muzzle;
-    const bullet = { x, y, vx: dx * speed, vy: dy * speed, team: tank.team, type, radius, damage, ttl, bounces };
+    const bullet = { x, y, vx: dx * speed, vy: dy * speed, team: tank.team, ownerId: tank.id, type, radius, damage, ttl, bounces };
+    tank.recoil = Math.max(tank.recoil, type === 'gatling' ? 0.35 : type === 'missile' || type === 'frag' ? 1 : 0.65);
     game.bullets.push(bullet);
     effect(game, 'muzzle', tank, 0.12, type === 'orb' ? 19 : 12, { x, y, angle });
     return bullet;
@@ -736,11 +740,11 @@ const api = (() => {
   function fireLaser(game) {
     const segments = game.laserPath;
     effect(game, 'laser', game.player, 0.36, 3, { segments });
-    for (const enemy of game.enemies) {
-      if (!enemy.alive || !beamCanSee(game, segments, enemy)) continue;
+    for (const target of game.tanks) {
+      if (!target.alive || !target.active || target.id === game.player.id || !beamCanSee(game, segments, target)) continue;
       for (const { from, to } of segments) {
-        if (segmentTank(from.x, from.y, to.x - from.x, to.y - from.y, enemy, 2) === Infinity) continue;
-        damage(game, enemy, 98, 'player');
+        if (segmentTank(from.x, from.y, to.x - from.x, to.y - from.y, target, 2) === Infinity) continue;
+        damage(game, target, 98, 'player');
         break;
       }
     }
@@ -943,10 +947,10 @@ const api = (() => {
       }
       case 'rail': {
         const segments = traceBeam(game, tank, tank.angle, 620, 1, 0);
-        for (const enemy of game.enemies) {
-          if (!enemy.alive || !enemy.active || !beamCanSee(game, segments, enemy, enemy.radius + 8)) continue;
+        for (const target of game.tanks) {
+          if (!target.alive || !target.active || target.id === tank.id || !beamCanSee(game, segments, target, target.radius + 8)) continue;
           if (segments.some(({ from, to }) => segmentTank(from.x, from.y,
-            to.x - from.x, to.y - from.y, enemy, enemy.radius + 8) !== Infinity)) damage(game, enemy, 46, tank.team);
+            to.x - from.x, to.y - from.y, target, target.radius + 8) !== Infinity)) damage(game, target, 46, tank.team);
         }
         const length = segments.reduce((total, segment) => total + distance(segment.from, segment.to), 0);
         effect(game, 'railshot', tank, 0.32, length, { segments });
@@ -1139,12 +1143,11 @@ const api = (() => {
 
   function burst(game, bullet) {
     effect(game, 'blast', bullet, 0.48, 105);
-    for (const enemy of game.enemies) {
-      if (!enemy.alive || !enemy.active) continue;
-      const gap = distance(bullet, enemy);
-      if (gap > 105 + enemy.radius) continue;
-      if (!canSee(game, bullet, enemy)) continue;
-      damage(game, enemy, bullet.damage * (1 - Math.min(0.58, gap / 158)), bullet.team);
+    for (const tank of game.tanks) {
+      if (!tank.alive || !tank.active || tank.id === bullet.ownerId) continue;
+      const gap = distance(bullet, tank);
+      if (gap > 105 + tank.radius || !canSee(game, bullet, tank)) continue;
+      damage(game, tank, bullet.damage * (1 - Math.min(0.58, gap / 158)), bullet.team);
     }
   }
 
@@ -1153,10 +1156,10 @@ const api = (() => {
     const radius = kind === 'frag' ? 62 : 92;
     effect(game, 'detonate', source, 0.43, radius, { kind });
     game.events.push({ type: 'detonate', team: source.team, kind });
-    for (const enemy of game.enemies) {
-      if (!enemy.alive || !canSee(game, source, enemy)) continue;
-      const gap = Math.max(0, distance(source, enemy) - enemy.radius);
-      if (gap <= radius) damage(game, enemy, source.damage * (1 - 0.55 * gap / radius), source.team);
+    for (const tank of game.tanks) {
+      if (!tank.alive || !tank.active || tank.id === source.ownerId || !canSee(game, source, tank)) continue;
+      const gap = Math.max(0, distance(source, tank) - tank.radius);
+      if (gap <= radius) damage(game, tank, source.damage * (1 - 0.55 * gap / radius), source.team);
     }
     if (kind !== 'frag') return;
     if (game.player.item?.remote === source) game.player.item = null;
@@ -1164,7 +1167,7 @@ const api = (() => {
       const angle = i * TAU / 16;
       game.bullets.push({
         x: source.x, y: source.y, vx: Math.cos(angle) * 415, vy: Math.sin(angle) * 415,
-        type: 'shard', radius: 3, damage: 24, team: source.team, bounces: 1, ttl: 0.55,
+        type: 'shard', radius: 3, damage: 24, team: source.team, ownerId: source.ownerId, bounces: 1, ttl: 0.55,
       });
     }
   }
@@ -1205,7 +1208,7 @@ const api = (() => {
   }
 
   function advanceBullet(game, bullet, dt) {
-    const targets = bullet.team === 'enemy' ? [game.player, game.ally] : game.enemies;
+    const targets = game.tanks;
     let remaining = dt;
     for (let contactIndex = 0; contactIndex < MAX_PROJECTILE_CONTACTS && remaining > CONTACT_EPSILON; contactIndex += 1) {
       const dx = bullet.vx * remaining;
@@ -1215,7 +1218,7 @@ const api = (() => {
       let contact = wall.time;
       let contactType = 'wall';
       for (const tank of targets) {
-        if (!tank.alive || !tank.active) continue;
+        if (!tank.alive || !tank.active || tank.id === bullet.ownerId) continue;
         const touch = segmentTank(bullet.x, bullet.y, dx, dy, tank, bullet.radius);
         if (touch < contact - CONTACT_EPSILON) {
           hit = tank;
@@ -1256,6 +1259,7 @@ const api = (() => {
       if (contactType === 'tank' && hit) {
         if ((hit.mirror > 0 || hit.reflect > 0) && bullet.team === 'enemy') {
           bullet.team = hit.team;
+          bullet.ownerId = hit.id;
           bullet.type = 'reflected';
           bullet.damage *= 2;
           bullet.vx *= -1;
@@ -1326,6 +1330,8 @@ const api = (() => {
       tank.phase = tank.phase <= dt + 0.000001 ? 0 : tank.phase - dt;
       tank.stun = Math.max(0, tank.stun - dt);
       tank.portalCooldown = Math.max(0, tank.portalCooldown - dt);
+      tank.recoil = Math.max(0, tank.recoil - dt * 7);
+      game.shake = Math.max(0, (game.shake || 0) - dt * 5.5);
       const magazine = tank.magazine;
       if (tank.ammo < magazine.capacity) {
         tank.reload -= dt;

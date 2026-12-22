@@ -238,7 +238,7 @@ const sound = (() => {
         if (team === 'player' && ready('hurt', 0.13)) {
           tone('sawtooth', 156, 49, 0.17, 0.088);
           burst(1150, 0.13, 0.15);
-        } else if (team === 'enemy' && ready('hit', 0.145)) {
+        } else if ((team === 'enemy' || team === 'ally') && ready('hit', 0.145)) {
           tone('triangle', 550, 350, 0.055, 0.04);
         }
         break;
