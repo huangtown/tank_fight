@@ -297,6 +297,9 @@ const renderer = (() => {
     ctx.save();
     ctx.globalAlpha = .28;
     paint(ctx, zone.x, zone.y, zone.w, zone.h, '#23404c');
+    ctx.beginPath();
+    ctx.rect(zone.x, zone.y, zone.w, zone.h);
+    ctx.clip();
     ctx.translate(centerX, centerY);
     ctx.rotate(angle);
     ctx.globalAlpha = .84;
