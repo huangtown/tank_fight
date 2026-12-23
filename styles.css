@@ -93,6 +93,12 @@ main { display: grid; grid-row: 2; align-items: center; min-width: 0; }
 .showcase { position: absolute; inset: 0; height: auto; min-height: 0; }
 .title-block { position: absolute; top: 5%; left: 5%; width: min(42vw, 620px); z-index: 1; }
 .title-block h1 { width: 93%; filter: drop-shadow(0 6px 0 #14102b66); }
+.title-block h1.game-title {
+  width: max-content; max-width: 100%; margin: 0; color: #fff7d0; font-family: var(--sans); font-size: clamp(30px, 5.2vw, 78px);
+  font-weight: 900; line-height: .98; letter-spacing: .055em; white-space: nowrap;
+  text-shadow: 0 4px 0 #3c1b64, 0 7px 0 #09091c, 0 0 18px #ff8c4d99;
+  filter: drop-shadow(0 6px 0 #14102b66);
+}
 .matchup { gap: clamp(11px, 1.3vw, 21px); margin: 2.7% 0 0 2%; text-shadow: 0 2px 1px #130b2c, 0 0 5px #100f27, 0 0 16px #100f27; }
 .matchup b { display: flex; align-items: center; gap: .33em; color: #fff; font: 900 italic clamp(21px, 2vw, 34px)/1.2 Impact, "Arial Black", sans-serif; }
 .matchup i { font-size: .84em; color: var(--gold); }

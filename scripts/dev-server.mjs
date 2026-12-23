@@ -53,5 +53,5 @@ const server = createServer(async (request, response) => {
 });
 
 server.listen(port, '127.0.0.1', () => {
-  process.stdout.write(`Tank Arena development server at http://127.0.0.1:${port}\n`);
+  process.stdout.write(`走位吧，坦克！ development server at http://127.0.0.1:${port}\n`);
 });

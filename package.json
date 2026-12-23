@@ -1,8 +1,8 @@
 {
   "name": "tank-arena",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
-  "description": "双神大战 TANK ARENA 的可持续开发工程",
+  "description": "走位吧，坦克！的可持续开发工程",
   "type": "commonjs",
   "engines": {
     "node": ">=20.19"
