@@ -6,3 +6,5 @@ dist/
 playwright-report/
 test-results/
 .playwright-cli/
+promo/edge-profile/
+promo/preview-*.png
