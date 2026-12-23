@@ -155,7 +155,8 @@ const api = (() => {
       weapon: 0, fireRemainder: 0,
       ammo: magazine.capacity, reload: 0, reloadDuration: magazine.delay, infinite: 0, reflect: 0,
       shield: 0, slow: 0, flash: 0, dash: 0, dashAngle: 0, dashHits: new Set(),
-      trail: 0, aimWarning: 0, portalCooldown: 0, visibleToPlayer: true, recoil: 0, terrainDamageCooldown: 0,
+      trail: 0, aimWarning: 0, portalCooldown: 0, visibleToPlayer: true, recoil: 0,
+      terrainDamageCooldown: 0, toxinDamageCooldown: 0, iceVx: 0, iceVy: 0, movedThisFrame: false,
     };
   }
 
@@ -537,7 +538,15 @@ const api = (() => {
     const world = {
       id: mapSpec.id, name: mapSpec.name, sizeName: mapSpec.sizeName,
       columns, rows, tileSize, width, height, obstacles, bounds,
-      terrain: { water: zones(mapSpec.water), bushes: zones(mapSpec.bushes), speedBumps: zones(mapSpec.speedBumps), firePits: zones(mapSpec.firePits) },
+      terrain: {
+        water: zones(mapSpec.water), bushes: zones(mapSpec.bushes), speedBumps: zones(mapSpec.speedBumps),
+        firePits: zones(mapSpec.firePits), mud: zones(mapSpec.mud), ice: zones(mapSpec.ice),
+        acidPools: zones(mapSpec.acidPools),
+        wind: mapSpec.wind.map(([x, y, w, h, angle]) => ({
+          x: x * tileSize, y: y * tileSize, w: w * tileSize, h: h * tileSize,
+          vx: Math.cos(angle), vy: Math.sin(angle),
+        })),
+      },
       portals, centers, routes: [],
       playerSpawns: mapSpec.playerSpawns,
       enemySpawns: mapSpec.enemySpawns,
@@ -599,12 +608,28 @@ const api = (() => {
     return [point.x / world.tileSize, point.y / world.tileSize, kind];
   }
 
-  function move(game, tank, dx, dy) {
+  function move(game, tank, dx, dy, dt = 1 / 60) {
+    tank.movedThisFrame = true;
     const previousX = tank.x;
     const previousY = tank.y;
+    const onIce = game.terrain.ice.some(rect => pointInRect(tank, rect) || pointInRect({ x: tank.x + dx * 0.5, y: tank.y + dy * 0.5 }, rect));
+    if (onIce && dt > 0) {
+      const response = Math.min(1, dt * (Math.hypot(dx, dy) > 0.01 ? 6 : 1.35));
+      tank.iceVx += (dx / dt - tank.iceVx) * response;
+      tank.iceVy += (dy / dt - tank.iceVy) * response;
+      dx = tank.iceVx * dt;
+      dy = tank.iceVy * dt;
+    } else {
+      tank.iceVx = 0;
+      tank.iceVy = 0;
+    }
     const scale = terrainSpeedScale(game, tank.x + dx * 0.5, tank.y + dy * 0.5);
     moveAxis(game, tank, 'x', dx * scale);
     moveAxis(game, tank, 'y', dy * scale);
+    if (onIce && dt > 0) {
+      if (Math.abs(tank.x - previousX - dx * scale) > 0.1) tank.iceVx = 0;
+      if (Math.abs(tank.y - previousY - dy * scale) > 0.1) tank.iceVy = 0;
+    }
     return Math.hypot(tank.x - previousX, tank.y - previousY);
   }
 
@@ -612,6 +637,8 @@ const api = (() => {
     let scale = 1;
     if (game.terrain.water.some(rect => pointInRect({ x, y }, rect))) scale = Math.min(scale, 0.72);
     if (game.terrain.speedBumps.some(rect => pointInRect({ x, y }, rect))) scale = Math.min(scale, 0.54);
+    if (game.terrain.mud.some(rect => pointInRect({ x, y }, rect))) scale = Math.min(scale, 0.46);
+    if (game.terrain.ice.some(rect => pointInRect({ x, y }, rect))) scale = Math.max(scale, 1.08);
     return scale;
   }
 
@@ -620,10 +647,57 @@ const api = (() => {
       if (!tank.alive || !tank.active) continue;
       tank.terrainDamageCooldown = Math.max(0, tank.terrainDamageCooldown - dt);
       const burning = game.terrain.firePits.some(rect => pointInRect(tank, rect));
-      if (!burning || tank.terrainDamageCooldown > 0) continue;
-      tank.terrainDamageCooldown = 0.42;
-      damage(game, tank, 8, 'fire');
-      effect(game, 'fireHit', tank, 0.34, tank.radius + 9, { value: 8 });
+      if (burning && tank.terrainDamageCooldown <= 0) {
+        tank.terrainDamageCooldown = 0.42;
+        damage(game, tank, 8, 'fire');
+        effect(game, 'fireHit', tank, 0.34, tank.radius + 9, { value: 8 });
+      }
+      const poisoned = game.terrain.acidPools.some(rect => pointInRect(tank, rect));
+      tank.toxinDamageCooldown = Math.max(0, tank.toxinDamageCooldown - dt);
+      if (poisoned && tank.toxinDamageCooldown <= 0) {
+        tank.toxinDamageCooldown = 0.62;
+        damage(game, tank, 6, 'acid');
+        effect(game, 'acidHit', tank, 0.42, tank.radius + 11, { value: 6 });
+      }
+    }
+  }
+
+  function applyWind(game, dt) {
+    for (const tank of game.tanks) {
+      if (!tank.alive || !tank.active) continue;
+      let vx = 0;
+      let vy = 0;
+      for (const current of game.terrain.wind) {
+        if (!pointInRect(tank, current)) continue;
+        vx += current.vx;
+        vy += current.vy;
+      }
+      const magnitude = Math.hypot(vx, vy);
+      if (magnitude > 0.01) move(game, tank, vx / magnitude * 43 * dt, vy / magnitude * 43 * dt, dt);
+    }
+  }
+
+  function applyIceDrift(game, dt) {
+    for (const tank of game.tanks) {
+      if (!tank.alive || !tank.active || tank.movedThisFrame) continue;
+      const onIce = game.terrain.ice.some(rect => pointInRect(tank, rect));
+      if (!onIce) {
+        tank.iceVx = 0;
+        tank.iceVy = 0;
+        continue;
+      }
+      const dx = tank.iceVx * dt;
+      const dy = tank.iceVy * dt;
+      const scale = terrainSpeedScale(game, tank.x + dx * 0.5, tank.y + dy * 0.5);
+      const startX = tank.x;
+      const startY = tank.y;
+      moveAxis(game, tank, 'x', dx * scale);
+      moveAxis(game, tank, 'y', dy * scale);
+      if (Math.abs(tank.x - startX - dx * scale) > 0.1) tank.iceVx = 0;
+      if (Math.abs(tank.y - startY - dy * scale) > 0.1) tank.iceVy = 0;
+      const friction = Math.exp(-1.35 * dt);
+      tank.iceVx *= friction;
+      tank.iceVy *= friction;
     }
   }
 
@@ -699,7 +773,7 @@ const api = (() => {
       const dx = Math.cos(angle) * step;
       const dy = Math.sin(angle) * step;
       if (!canMove(game, tank, tank.x + dx, tank.y + dy)) continue;
-      const moved = move(game, tank, dx, dy);
+      const moved = move(game, tank, dx, dy, dt);
       if (moved > 0.04) {
         tank.bodyAngle = turn(tank.bodyAngle, angle, dt * 8);
         return moved;
@@ -1025,7 +1099,7 @@ const api = (() => {
         effect(game, 'impact', enemy, 0.28, 21, { team: tank.team, angle: tank.dashAngle });
       }
     }
-    move(game, tank, dx, dy);
+    move(game, tank, dx, dy, dt);
     tank.dash = Math.max(0, tank.dash - dt);
   }
 
@@ -1047,7 +1121,7 @@ const api = (() => {
       const magnitude = Math.hypot(x, y);
       if (magnitude > 0.02) {
         const step = tank.speed * dt / Math.max(1, magnitude);
-        move(game, tank, x * step, y * step);
+        move(game, tank, x * step, y * step, dt);
         tank.bodyAngle = turn(tank.bodyAngle, Math.atan2(y, x), 13 * dt);
       }
     }
@@ -1333,6 +1407,7 @@ const api = (() => {
 
   function updateTanks(game, dt) {
     for (const tank of game.tanks) {
+      tank.movedThisFrame = false;
       if (!tank.alive) continue;
       tank.infinite = tank.infinite <= dt + 0.000001 ? 0 : tank.infinite - dt;
       tank.reflect = tank.reflect <= dt + 0.000001 ? 0 : tank.reflect - dt;
@@ -1387,6 +1462,8 @@ const api = (() => {
         for (const enemy of game.enemies) {
           if (enemy.alive && enemy.active) driveEnemy(game, enemy, dt);
         }
+        applyIceDrift(game, dt);
+        applyWind(game, dt);
         updateVisibility(game);
         updateTerrainHazards(game, dt);
         updateMines(game, dt);

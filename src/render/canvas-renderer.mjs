@@ -170,6 +170,32 @@ const renderer = (() => {
       paint(ctx, water.x, water.y, water.w, 2, '#6be2e2');
     }
 
+    for (const mud of terrain.mud) {
+      paint(ctx, mud.x, mud.y, mud.w, mud.h, '#46352d');
+      paint(ctx, mud.x + 3, mud.y + 3, mud.w - 6, mud.h - 6, '#584235');
+      for (let x = mud.x + 8; x < mud.x + mud.w - 7; x += 16) {
+        const y = mud.y + 8 + ((Math.floor(x / 16) % 3) * 7);
+        circle(ctx, x, y, 2, '#876448');
+        paint(ctx, x + 3, y + 3, 5, 1, '#332925');
+      }
+      paint(ctx, mud.x, mud.y, mud.w, 2, '#a1805b');
+    }
+
+    for (const ice of terrain.ice) {
+      paint(ctx, ice.x, ice.y, ice.w, ice.h, '#17465d');
+      paint(ctx, ice.x + 2, ice.y + 2, ice.w - 4, ice.h - 4, '#286987');
+      for (let x = ice.x + 7; x < ice.x + ice.w - 6; x += 20) {
+        const y = ice.y + 8 + ((Math.floor(x / 20) % 3) * 9);
+        paint(ctx, x, y, 10, 1, '#a8f4ff');
+        paint(ctx, x + 6, y + 2, 6, 1, '#65c6de');
+      }
+      paint(ctx, ice.x, ice.y, ice.w, 2, '#b2f6ff');
+    }
+
+    for (const pool of terrain.acidPools) drawAcidPool(ctx, pool);
+
+    for (const current of terrain.wind) drawWindZone(ctx, current);
+
     for (const bump of terrain.speedBumps) {
       paint(ctx, bump.x, bump.y, bump.w, bump.h, '#8d6034');
       const horizontal = bump.w >= bump.h;
@@ -225,19 +251,64 @@ const renderer = (() => {
     const centerY = pit.y + pit.h / 2;
     const radius = Math.min(pit.w, pit.h) * 0.42;
     ctx.save();
+    ctx.translate(centerX, centerY);
     ctx.globalAlpha = .38;
-    paint(ctx, pit.x, pit.y, pit.w, pit.h, '#5b1f25');
+    paint(ctx, -pit.w / 2, -pit.h / 2, pit.w, pit.h, '#5b1f25');
     ctx.globalAlpha = .9;
-    ring(ctx, centerX, centerY, radius + 4, '#e4492f', 2, [5, 3]);
+    ring(ctx, radius + 4, '#e4492f', 2, [5, 3]);
     ctx.globalAlpha = .8;
-    circle(ctx, centerX, centerY, radius, '#8e291f');
+    circle(ctx, 0, 0, radius, '#8e291f');
     ctx.globalAlpha = .96;
     for (let i = 0; i < 5; i += 1) {
       const angle = i * 1.7;
-      const flameX = centerX + Math.cos(angle) * radius * 0.5;
-      const flameY = centerY + Math.sin(angle) * radius * 0.38;
+      const flameX = Math.cos(angle) * radius * 0.5;
+      const flameY = Math.sin(angle) * radius * 0.38;
       bevel(ctx, flameX, flameY, 3 + (i % 2), 6 + (i % 3), 2, i % 2 ? '#ffbd3c' : '#ff6b2d');
       paint(ctx, flameX - 1, flameY - 3, 2, 4, '#fff1a3');
+    }
+    ctx.restore();
+  }
+
+  function drawAcidPool(ctx, pool) {
+    const centerX = pool.x + pool.w / 2;
+    const centerY = pool.y + pool.h / 2;
+    const radius = Math.min(pool.w, pool.h) * .42;
+    ctx.save();
+    ctx.translate(centerX, centerY);
+    ctx.globalAlpha = .34;
+    paint(ctx, -pool.w / 2, -pool.h / 2, pool.w, pool.h, '#254122');
+    ctx.globalAlpha = .9;
+    circle(ctx, 0, 0, radius, '#557526');
+    ctx.globalAlpha = .8;
+    ring(ctx, radius + 3, '#adf044', 2, [4, 3]);
+    for (let i = 0; i < 4; i += 1) {
+      const x = Math.cos(i * 1.57 + .4) * radius * .54;
+      const y = Math.sin(i * 1.57 + .4) * radius * .42;
+      circle(ctx, x, y, 2 + (i % 2), '#d7ff76');
+      circle(ctx, x - 1, y - 1, 1, '#f4ffc4');
+    }
+    ctx.restore();
+  }
+
+  function drawWindZone(ctx, zone) {
+    const centerX = zone.x + zone.w / 2;
+    const centerY = zone.y + zone.h / 2;
+    const angle = Math.atan2(zone.vy, zone.vx);
+    ctx.save();
+    ctx.globalAlpha = .28;
+    paint(ctx, zone.x, zone.y, zone.w, zone.h, '#23404c');
+    ctx.translate(centerX, centerY);
+    ctx.rotate(angle);
+    ctx.globalAlpha = .84;
+    ctx.strokeStyle = '#93e9f1';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([9, 6]);
+    for (let y = -zone.h * .27; y <= zone.h * .27; y += 14) {
+      ctx.beginPath();
+      ctx.moveTo(-zone.w * .34, y);
+      ctx.lineTo(zone.w * .28, y);
+      ctx.stroke();
+      polygon(ctx, [[zone.w * .28, y - 3], [zone.w * .28 + 7, y], [zone.w * .28, y + 3]], '#c8fdff');
     }
     ctx.restore();
   }
@@ -1053,6 +1124,18 @@ const renderer = (() => {
           const x = Math.cos(angle) * radius * .72;
           const y = Math.sin(angle) * radius * .72 - life * 8;
           bevel(ctx, x, y, 2, 4, 2, i % 2 ? '#ffd34f' : heat);
+        }
+        break;
+      }
+      case 'acidHit': {
+        const poison = '#b4ec50';
+        ctx.globalAlpha = (1 - life) * .86;
+        ring(ctx, radius * (0.5 + life * .5), poison, 2, [3, 3]);
+        ctx.globalAlpha = (1 - life) * .7;
+        for (let i = 0; i < 3; i += 1) {
+          const x = Math.cos(i * 2.1 + life) * radius * .52;
+          const y = Math.sin(i * 2.1 + life) * radius * .52 - life * 9;
+          circle(ctx, x, y, 2 + i % 2, i % 2 ? '#d9ff72' : poison);
         }
         break;
       }

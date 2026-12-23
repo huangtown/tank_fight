@@ -34,7 +34,28 @@ test('small, medium, and large maps create safe reachable battlefields', () => {
     assert.ok(game.terrain.bushes.length > 0);
     assert.ok(game.terrain.speedBumps.length > 0);
     assert.ok(game.terrain.firePits.length > 0);
+    assert.ok(game.terrain.mud.length > 0);
+    assert.ok(game.terrain.ice.length > 0);
+    assert.ok(game.terrain.acidPools.length > 0);
+    assert.ok(game.terrain.wind.length > 0);
     assert.deepEqual(game.tanks.map(({ x, y }) => [x, y]), repeat.tanks.map(({ x, y }) => [x, y]));
+
+    for (const kind of ['mud', 'ice', 'acidPools', 'wind']) {
+      for (const [index, zone] of game.terrain[kind].entries()) {
+        assert.ok(zone.x >= 0 && zone.y >= 0, `${mapId} ${kind}[${index}] starts inside map bounds`);
+        assert.ok(zone.x + zone.w <= game.width && zone.y + zone.h <= game.height,
+          `${mapId} ${kind}[${index}] ends inside map bounds`);
+        assert.ok(!game.obstacles.some(obstacle =>
+          zone.x < obstacle.x + obstacle.w && zone.x + zone.w > obstacle.x &&
+          zone.y < obstacle.y + obstacle.h && zone.y + zone.h > obstacle.y),
+        `${mapId} ${kind}[${index}] does not cover a wall`);
+        assert.ok(!game.tanks.some(tank => {
+          const nearestX = Math.max(zone.x, Math.min(tank.x, zone.x + zone.w));
+          const nearestY = Math.max(zone.y, Math.min(tank.y, zone.y + zone.h));
+          return Math.hypot(tank.x - nearestX, tank.y - nearestY) < tank.radius;
+        }), `${mapId} ${kind}[${index}] does not cover a spawn`);
+      }
+    }
 
     for (const tank of game.tanks) {
       assert.ok(tank.x >= tank.radius && tank.x <= game.width - tank.radius);
@@ -121,6 +142,49 @@ test('fire pits continuously damage tanks and create heat feedback', () => {
   for (let frame = 0; frame < 40; frame += 1) stepMatch(game, {}, 1 / 60);
   assert.ok(game.player.hp < startHp);
   assert.ok(game.effects.some(effect => effect.type === 'fireHit'));
+});
+
+test('mud slows movement while ice preserves sliding momentum', () => {
+  const mudGame = createMatch({ mapId: 'small', seed: 15 });
+  disableCombatants(mudGame);
+  const mud = mudGame.terrain.mud[0];
+  mudGame.player.x = mud.x + mud.w / 2;
+  mudGame.player.y = mud.y + mud.h / 2;
+  const mudStart = mudGame.player.x;
+  stepMatch(mudGame, { x: 1, y: 0 }, 0.1);
+  const mudDistance = mudGame.player.x - mudStart;
+  assert.ok(Math.abs(mudDistance - 204 * 0.46 * 0.1) < 0.5);
+
+  const iceGame = createMatch({ mapId: 'small', seed: 16 });
+  disableCombatants(iceGame);
+  const ice = iceGame.terrain.ice[0];
+  iceGame.player.x = ice.x + ice.w / 2;
+  iceGame.player.y = ice.y + ice.h / 2;
+  for (let frame = 0; frame < 15; frame += 1) stepMatch(iceGame, { x: 1, y: 0 }, 1 / 60);
+  const beforeRelease = iceGame.player.x;
+  for (let frame = 0; frame < 6; frame += 1) stepMatch(iceGame, {}, 1 / 60);
+  assert.ok(iceGame.player.x > beforeRelease + 1);
+});
+
+test('acid pools poison tanks and wind currents push them', () => {
+  const acidGame = createMatch({ mapId: 'small', seed: 17 });
+  disableCombatants(acidGame);
+  const pool = acidGame.terrain.acidPools[0];
+  acidGame.player.x = pool.x + pool.w / 2;
+  acidGame.player.y = pool.y + pool.h / 2;
+  const startHp = acidGame.player.hp;
+  for (let frame = 0; frame < 40; frame += 1) stepMatch(acidGame, {}, 1 / 60);
+  assert.ok(acidGame.player.hp < startHp);
+  assert.ok(acidGame.effects.some(effect => effect.type === 'acidHit'));
+
+  const windGame = createMatch({ mapId: 'small', seed: 18 });
+  disableCombatants(windGame);
+  const wind = windGame.terrain.wind[0];
+  windGame.player.x = wind.x + wind.w / 2;
+  windGame.player.y = wind.y + wind.h / 2;
+  const startX = windGame.player.x;
+  stepMatch(windGame, {}, 0.1);
+  assert.ok(windGame.player.x > startX + 2);
 });
 
 test('bushes hide targets while solid walls still stop fast projectiles', () => {

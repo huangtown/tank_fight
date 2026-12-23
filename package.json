@@ -1,6 +1,6 @@
 {
   "name": "tank-arena",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "private": true,
   "description": "走位吧，坦克！的可持续开发工程",
   "type": "commonjs",
