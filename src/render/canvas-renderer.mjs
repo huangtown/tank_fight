@@ -180,6 +180,8 @@ const renderer = (() => {
       }
     }
 
+    for (const pit of terrain.firePits) drawFirePit(ctx, pit);
+
     const border = [
       { x: 0, y: 0, w: width, h: 5 },
       { x: 0, y: height - 5, w: width, h: 5 },
@@ -215,6 +217,28 @@ const renderer = (() => {
     ring(ctx, portal.radius - 6, '#e9faff', 1, [2, 4]);
     ctx.globalAlpha = 1;
     bevel(ctx, 0, 0, 3, 3, 1, '#ffffff');
+    ctx.restore();
+  }
+
+  function drawFirePit(ctx, pit) {
+    const centerX = pit.x + pit.w / 2;
+    const centerY = pit.y + pit.h / 2;
+    const radius = Math.min(pit.w, pit.h) * 0.42;
+    ctx.save();
+    ctx.globalAlpha = .38;
+    paint(ctx, pit.x, pit.y, pit.w, pit.h, '#5b1f25');
+    ctx.globalAlpha = .9;
+    ring(ctx, centerX, centerY, radius + 4, '#e4492f', 2, [5, 3]);
+    ctx.globalAlpha = .8;
+    circle(ctx, centerX, centerY, radius, '#8e291f');
+    ctx.globalAlpha = .96;
+    for (let i = 0; i < 5; i += 1) {
+      const angle = i * 1.7;
+      const flameX = centerX + Math.cos(angle) * radius * 0.5;
+      const flameY = centerY + Math.sin(angle) * radius * 0.38;
+      bevel(ctx, flameX, flameY, 3 + (i % 2), 6 + (i % 3), 2, i % 2 ? '#ffbd3c' : '#ff6b2d');
+      paint(ctx, flameX - 1, flameY - 3, 2, 4, '#fff1a3');
+    }
     ctx.restore();
   }
 
@@ -1017,6 +1041,19 @@ const renderer = (() => {
         ctx.strokeText(String(effect.value), 0, -rise);
         ctx.fillStyle = damageColor;
         ctx.fillText(String(effect.value), 0, -rise);
+        break;
+      }
+      case 'fireHit': {
+        const heat = '#ff8d38';
+        ctx.globalAlpha = (1 - life) * .8;
+        ring(ctx, radius * (0.55 + life * .45), heat, 2, [4, 2]);
+        ctx.globalAlpha = (1 - life) * .95;
+        for (let i = 0; i < 4; i += 1) {
+          const angle = i * 1.57 + life * 2;
+          const x = Math.cos(angle) * radius * .72;
+          const y = Math.sin(angle) * radius * .72 - life * 8;
+          bevel(ctx, x, y, 2, 4, 2, i % 2 ? '#ffd34f' : heat);
+        }
         break;
       }
       case 'ricochet':

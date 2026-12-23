@@ -155,7 +155,7 @@ const api = (() => {
       weapon: 0, fireRemainder: 0,
       ammo: magazine.capacity, reload: 0, reloadDuration: magazine.delay, infinite: 0, reflect: 0,
       shield: 0, slow: 0, flash: 0, dash: 0, dashAngle: 0, dashHits: new Set(),
-      trail: 0, aimWarning: 0, portalCooldown: 0, visibleToPlayer: true, recoil: 0,
+      trail: 0, aimWarning: 0, portalCooldown: 0, visibleToPlayer: true, recoil: 0, terrainDamageCooldown: 0,
     };
   }
 
@@ -537,7 +537,7 @@ const api = (() => {
     const world = {
       id: mapSpec.id, name: mapSpec.name, sizeName: mapSpec.sizeName,
       columns, rows, tileSize, width, height, obstacles, bounds,
-      terrain: { water: zones(mapSpec.water), bushes: zones(mapSpec.bushes), speedBumps: zones(mapSpec.speedBumps) },
+      terrain: { water: zones(mapSpec.water), bushes: zones(mapSpec.bushes), speedBumps: zones(mapSpec.speedBumps), firePits: zones(mapSpec.firePits) },
       portals, centers, routes: [],
       playerSpawns: mapSpec.playerSpawns,
       enemySpawns: mapSpec.enemySpawns,
@@ -613,6 +613,18 @@ const api = (() => {
     if (game.terrain.water.some(rect => pointInRect({ x, y }, rect))) scale = Math.min(scale, 0.72);
     if (game.terrain.speedBumps.some(rect => pointInRect({ x, y }, rect))) scale = Math.min(scale, 0.54);
     return scale;
+  }
+
+  function updateTerrainHazards(game, dt) {
+    for (const tank of game.tanks) {
+      if (!tank.alive || !tank.active) continue;
+      tank.terrainDamageCooldown = Math.max(0, tank.terrainDamageCooldown - dt);
+      const burning = game.terrain.firePits.some(rect => pointInRect(tank, rect));
+      if (!burning || tank.terrainDamageCooldown > 0) continue;
+      tank.terrainDamageCooldown = 0.42;
+      damage(game, tank, 8, 'fire');
+      effect(game, 'fireHit', tank, 0.34, tank.radius + 9, { value: 8 });
+    }
   }
 
   function portalDestination(game, mover, exit, dx, dy, isTank = false) {
@@ -1376,6 +1388,7 @@ const api = (() => {
           if (enemy.alive && enemy.active) driveEnemy(game, enemy, dt);
         }
         updateVisibility(game);
+        updateTerrainHazards(game, dt);
         updateMines(game, dt);
         moveBullets(game, dt);
         updateEffects(game, dt);

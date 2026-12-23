@@ -33,6 +33,7 @@ test('small, medium, and large maps create safe reachable battlefields', () => {
     assert.ok(game.terrain.water.length > 0);
     assert.ok(game.terrain.bushes.length > 0);
     assert.ok(game.terrain.speedBumps.length > 0);
+    assert.ok(game.terrain.firePits.length > 0);
     assert.deepEqual(game.tanks.map(({ x, y }) => [x, y]), repeat.tanks.map(({ x, y }) => [x, y]));
 
     for (const tank of game.tanks) {
@@ -108,6 +109,18 @@ test('water and speed bumps reduce tank movement by their terrain factors', () =
   assert.ok(Math.abs(waterDistance - 204 * 0.72 * 0.1) < 0.5);
   assert.ok(Math.abs(bumpDistance - 204 * 0.54 * 0.1) < 0.5);
   assert.ok(bumpDistance < waterDistance);
+});
+
+test('fire pits continuously damage tanks and create heat feedback', () => {
+  const game = createMatch({ mapId: 'small', seed: 14 });
+  disableCombatants(game);
+  const pit = game.terrain.firePits[0];
+  game.player.x = pit.x + pit.w / 2;
+  game.player.y = pit.y + pit.h / 2;
+  const startHp = game.player.hp;
+  for (let frame = 0; frame < 40; frame += 1) stepMatch(game, {}, 1 / 60);
+  assert.ok(game.player.hp < startHp);
+  assert.ok(game.effects.some(effect => effect.type === 'fireHit'));
 });
 
 test('bushes hide targets while solid walls still stop fast projectiles', () => {
