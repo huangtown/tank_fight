@@ -139,7 +139,7 @@ const api = (() => {
   }
 
   function makeTank(id, role, team, [column, row, kind], hard, world) {
-    const stats = team === 'enemy' ? ENEMY_TYPES[kind] : ROLES[role];
+    const stats = team === 'enemy' && ENEMY_TYPES[kind] ? ENEMY_TYPES[kind] : ROLES[role];
     const x = column * world.tileSize;
     const y = row * world.tileSize;
     const maxHp = Math.round(stats.maxHp * (team === 'enemy' && hard ? 1.1 : 1));
@@ -179,27 +179,80 @@ const api = (() => {
     return selected;
   }
 
-  function create({ role = 'warrior', difficulty = 'normal', mapId = 'medium', seed = Date.now(), skills } = {}) {
+  function opponents(game, tank) {
+    if (game.mode !== 'campaign') return game.players.filter(other => other !== tank && other.alive);
+    return tank.team === 'enemy' ? game.players.filter(other => other.alive) : game.enemies;
+  }
+
+  function isContender(game, tank) {
+    return game.mode !== 'campaign' && game.players.includes(tank);
+  }
+
+  function updateLeader(game) {
+    if (!game.players?.length) return;
+    const ranked = [...game.players].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths || a.participantIndex - b.participantIndex);
+    game.leaderId = ranked[0]?.id || null;
+  }
+
+  function create({ role = 'warrior', difficulty = 'normal', mapId = 'medium', seed = Date.now(), skills,
+    mode = 'campaign', playerCount = 2 } = {}) {
     role = typeof role === 'string' && Object.hasOwn(ROLES, role) ? role : 'warrior';
+    mode = ['duel', 'brawl'].includes(mode) ? mode : 'campaign';
     const allyRole = role === 'mage' ? 'warrior' : 'mage';
     const world = createMapWorld(getMap(mapId));
     const occupied = [];
-    const playerSpawn = resolveSpawn(world, world.playerSpawns[role] || world.playerSpawns.warrior,
+    const spawnAt = (tank, spawn) => {
+      tank.spawnX = tank.x;
+      tank.spawnY = tank.y;
+      tank.kills = 0;
+      tank.deaths = 0;
+      tank.respawnTimer = 0;
+      tank.item = null;
+      tank.firing = false;
+      tank.participantIndex = mode === 'campaign' ? 0 : occupied.length;
+      return tank;
+    };
+    const playerSpawnTarget = mode === 'campaign'
+      ? world.playerSpawns[role] || world.playerSpawns.warrior
+      : [1.5, 1.5];
+    const playerSpawn = resolveSpawn(world, playerSpawnTarget,
       ROLES[role].radius, occupied);
-    const player = makeTank('player', role, 'player', playerSpawn, false, world);
+    const player = spawnAt(makeTank('player', role, 'player', playerSpawn, false, world), playerSpawn);
     occupied.push(player);
     player.skills = chooseSkills(skills, ROLES[role]);
     player.signatureSkill = player.skills[0].id;
     player.skillSlots = [...player.skills];
-    player.item = null;
-    player.firing = false;
-    const allySpawn = resolveSpawn(world, world.playerSpawns[allyRole], ROLES[allyRole].radius, occupied);
-    const ally = makeTank('ally', allyRole, 'ally', allySpawn, false, world);
-    occupied.push(ally);
-    ally.skills = chooseSkills(undefined, ROLES[allyRole]);
-    ally.signatureSkill = ally.skills[0].id;
-    ally.skillSlots = [...ally.skills];
-    const enemies = world.enemySpawns.map((spawn, index) => {
+    const players = [player];
+    let ally;
+    if (mode === 'campaign') {
+      const allySpawn = resolveSpawn(world, world.playerSpawns[allyRole], ROLES[allyRole].radius, occupied);
+      ally = spawnAt(makeTank('ally', allyRole, 'ally', allySpawn, false, world), allySpawn);
+      occupied.push(ally);
+      ally.skills = chooseSkills(undefined, ROLES[allyRole]);
+      ally.signatureSkill = ally.skills[0].id;
+      ally.skillSlots = [...ally.skills];
+    } else {
+      const count = mode === 'duel' ? 2 : Math.max(2, Math.min(4, Math.round(Number(playerCount) || 2)));
+      const anchors = [
+        [1.5, 1.5], [world.columns - 1.5, world.rows - 1.5],
+        [world.columns - 1.5, 1.5], [1.5, world.rows - 1.5],
+      ];
+      const playerRoles = [role, allyRole, 'swift', 'fortress'];
+      const teams = ['player', 'enemy', 'ally', 'rival'];
+      for (let index = 1; index < count; index += 1) {
+        const playerRole = playerRoles[index];
+        const spec = ROLES[playerRole];
+        const position = resolveSpawn(world, anchors[index], spec.radius, occupied);
+        const contender = spawnAt(makeTank(`player-${index + 1}`, playerRole, teams[index], position, false, world), position);
+        contender.skills = chooseSkills(undefined, spec);
+        contender.signatureSkill = contender.skills[0].id;
+        contender.skillSlots = [...contender.skills];
+        players.push(contender);
+        occupied.push(contender);
+      }
+      ally = players[1];
+    }
+    const enemies = (mode === 'campaign' ? world.enemySpawns : []).map((spawn, index) => {
       const stats = ENEMY_TYPES[spawn[2]];
       const position = resolveSpawn(world, spawn, stats.radius, occupied, spawn[2]);
       const enemy = makeTank(`enemy-${index + 1}`, 'enemy', 'enemy', position, difficulty === 'hard', world);
@@ -210,13 +263,16 @@ const api = (() => {
     return {
       width: world.width, height: world.height, mapId: world.id, mapName: world.name, mapSizeName: world.sizeName,
       columns: world.columns, rows: world.rows, tileSize: world.tileSize, status: 'ready', time: 0, seed: seed >>> 0,
-      difficulty: difficulty === 'hard' ? 'hard' : 'normal',
-      player, ally, enemies, tanks: [player, ally, ...enemies],
+      difficulty: difficulty === 'hard' ? 'hard' : 'normal', mode,
+      modeTimeLimit: mode === 'duel' ? 120 : mode === 'brawl' ? 180 : null,
+      playerCount: players.length, players, player, ally,
+      enemies, tanks: [...players, ...(mode === 'campaign' ? [ally] : []), ...enemies],
       obstacles: world.obstacles, walls: [...world.obstacles, ...world.bounds], terrain: world.terrain,
       portals: world.portals, centers: world.centers, routes: world.routes, pickupSpawns: world.pickupSpawns,
       bullets: [], effects: [], events: [],
       pickups: [], mines: [], laserPath: null, nextPickupAt: 0, nextInfiniteAt: 0,
       kills: 0, playerKills: 0, allyKills: 0, score: 0, shake: 0, totalEnemies: enemies.length, wave: 1,
+      leaderId: null, winnerId: null, winnerIds: [],
     };
   }
 
@@ -247,11 +303,13 @@ const api = (() => {
   function pickKind(game, weaponsOnly = false) {
     const choices = Object.keys(ITEMS).filter(kind =>
       kind !== 'infinite' && (!weaponsOnly || ITEMS[kind].ammo) &&
-      !game.pickups.some(pickup => pickup.kind === kind) && game.player.item?.kind !== kind);
+      !game.pickups.some(pickup => pickup.kind === kind) && !game.players.some(player => player.item?.kind === kind));
+    if (!choices.length) return null;
     return choices[Math.floor(random(game) * choices.length)];
   }
 
   function spawnPickup(game, kind, center) {
+    if (!kind || !ITEMS[kind]) return;
     const blocked = center && (!isPositionFree(game, center.x, center.y, 13) ||
       game.tanks.some(tank => tank.alive && distance(center, tank) < tank.radius + 13 + 8) ||
       game.pickups.some(other => distance(center, other) < 42) ||
@@ -263,15 +321,15 @@ const api = (() => {
         game.pickups.every(other => distance(tile, other) >= 95) &&
         game.mines.every(mine => distance(tile, mine) >= 44));
       if (!candidates.length) return;
-      const nearby = candidates.filter(tile => distance(tile, game.player) < Math.min(game.width, game.height) * 0.55);
+      const nearestPlayers = game.players.filter(tank => tank.alive);
+      const nearby = candidates.filter(tile => nearestPlayers.length && Math.min(...nearestPlayers.map(tank => distance(tile, tank))) < Math.min(game.width, game.height) * 0.55);
       const tiles = nearby.length ? nearby : candidates;
       center = tiles[Math.floor(random(game) * tiles.length)];
     }
     game.pickups.push({ kind, x: center.x, y: center.y, radius: 13, ttl: 10 + random(game) * 5 });
   }
 
-  function collect(game, pickup) {
-    const tank = game.player;
+  function collect(game, tank, pickup) {
     const kind = pickup.kind;
     const spec = ITEMS[kind];
     if (spec.ammo) {
@@ -284,14 +342,13 @@ const api = (() => {
         tank.reloadDuration = tank.magazine.delay;
         game.nextInfiniteAt = game.time + spec.duration + 3;
       }
-      game.events.push({ type: 'item', kind, team: 'player' });
+      game.events.push({ type: 'item', kind, team: tank.team, playerId: tank.id });
     }
     effect(game, 'pickup', tank, 0.48, 37, { kind });
-    game.events.push({ type: 'pickup', kind, team: 'player' });
+    game.events.push({ type: 'pickup', kind, team: tank.team, playerId: tank.id });
   }
 
   function updatePickups(game, dt) {
-    const player = game.player;
     for (let i = game.pickups.length - 1; i >= 0; i--) {
       const pickup = game.pickups[i];
       pickup.ttl -= dt;
@@ -299,9 +356,10 @@ const api = (() => {
         game.pickups.splice(i, 1);
         continue;
       }
-      if (player.item && ITEMS[pickup.kind].ammo) continue;
-      if (distance(player, pickup) > player.radius + pickup.radius || !canSee(game, player, pickup)) continue;
-      collect(game, pickup);
+      const collector = game.players.find(player => player.alive &&
+        (!player.item || !ITEMS[pickup.kind].ammo) && distance(player, pickup) <= player.radius + pickup.radius && canSee(game, player, pickup));
+      if (!collector) continue;
+      collect(game, collector, pickup);
       game.pickups.splice(i, 1);
     }
     if (game.time < game.nextPickupAt) return;
@@ -789,7 +847,7 @@ const api = (() => {
       tank.reloadDuration = tank.magazine.delay;
       tank.reload = tank.magazine.delay;
     }
-    const enemy = tank.team === 'enemy';
+    const enemy = tank.team === 'enemy' && game.mode === 'campaign';
     const mage = tank.role === 'mage';
     const hard = game.difficulty === 'hard';
     const type = enemy ? 'enemy' : mage ? 'arcane' : 'shell';
@@ -819,18 +877,18 @@ const api = (() => {
     return bullet;
   }
 
-  function traceLaser(game) {
-    return traceBeam(game, game.player, game.player.angle, 1200, 1, 5);
+  function traceLaser(game, tank) {
+    return traceBeam(game, tank, tank.angle, 1200, 1, 5);
   }
 
-  function fireLaser(game) {
-    const segments = game.laserPath;
-    effect(game, 'laser', game.player, 0.36, 3, { segments });
+  function fireLaser(game, tank) {
+    const segments = traceLaser(game, tank);
+    effect(game, 'laser', tank, 0.36, 3, { segments });
     for (const target of game.tanks) {
-      if (!target.alive || !target.active || target.id === game.player.id || !beamCanSee(game, segments, target)) continue;
+      if (!target.alive || !target.active || target.id === tank.id || !beamCanSee(game, segments, target)) continue;
       for (const { from, to } of segments) {
         if (segmentTank(from.x, from.y, to.x - from.x, to.y - from.y, target, 2) === Infinity) continue;
-        damage(game, target, 98, 'player');
+        damage(game, target, 98, tank.team);
         break;
       }
     }
@@ -843,27 +901,26 @@ const api = (() => {
     const hit = findWallHit(game, tank.x, tank.y, dx, dy, 8);
     const fraction = Math.min(1, hit.time - 0.01);
     game.mines.push({
-      x: tank.x + dx * fraction, y: tank.y + dy * fraction, team: 'player', radius: 8,
+      x: tank.x + dx * fraction, y: tank.y + dy * fraction, team: tank.team, ownerId: tank.id, radius: 8,
       type: 'mine', arm: 0.32, ttl: 20, damage: 95,
     });
   }
 
-  function useWeapon(game, item) {
-    const tank = game.player;
+  function useWeapon(game, tank, item) {
     const kind = item.kind;
     if (kind !== 'gatling' || item.ammo === ITEMS.gatling.ammo) {
-      game.events.push({ type: 'item', kind, team: 'player' });
+      game.events.push({ type: 'item', kind, team: tank.team, playerId: tank.id });
     }
     switch (kind) {
       case 'laser':
-        fireLaser(game);
+        fireLaser(game, tank);
         break;
       case 'gatling':
         launch(game, tank, {
           type: kind, radius: 3, speed: 680, damage: 10, bounces: 1, ttl: 0.55,
           angle: tank.angle + (random(game) - 0.5) * 0.22,
         });
-        game.events.push({ type: 'fire', kind, team: 'player' });
+        game.events.push({ type: 'fire', kind, team: tank.team });
         break;
       case 'missile':
         launch(game, tank, { type: kind, radius: 5, speed: 290, damage: 105, bounces: 0, ttl: 4 });
@@ -881,32 +938,32 @@ const api = (() => {
   }
 
   function playerFire(game, input) {
-    const tank = game.player;
+    const tank = input.tank || game.player;
     const item = tank.item;
     const pressed = input.firePressed || (input.fire && !tank.firing);
     tank.firing = Boolean(input.fire);
-    game.laserPath = item?.kind === 'laser' ? traceLaser(game) : null;
+    if (tank === game.player) game.laserPath = item?.kind === 'laser' ? traceLaser(game, tank) : null;
     if (!input.fire && !pressed) return;
     if (item?.remote) {
       if (pressed) item.remote.ttl = 0;
       return;
     }
     if (item && item.kind !== 'gatling' && pressed) {
-      useWeapon(game, item);
+      useWeapon(game, tank, item);
       return;
     }
     if (pressed && !item && !tank.ammo && !tank.infinite) {
-      game.events.push({ type: 'empty', team: 'player' });
+      game.events.push({ type: 'empty', team: tank.team });
     }
     if (tank.weapon > 0) return;
     if (item?.kind === 'gatling') {
-      useWeapon(game, item);
+      useWeapon(game, tank, item);
     } else if (tank.ammo || tank.infinite > 0) {
       fire(game, tank);
     }
   }
 
-  function damage(game, tank, amount, source) {
+  function damage(game, tank, amount, source, skipMirror = false) {
     if (!tank.alive) return;
     if (tank.team === 'enemy' && !tank.active) return;
     if (tank.phase > 0) return;
@@ -921,9 +978,10 @@ const api = (() => {
     });
     game.events.push({ type: 'hit', team: tank.team, kind: tank.kind || tank.role });
     if (tank.hp > 0) {
-      if (tank.mirror > 0 && source === 'enemy') {
-        const sourceTank = game.enemies.find(enemy => enemy.alive && distance(tank, enemy) < 72);
-        if (sourceTank) damage(game, sourceTank, amount * 0.72, 'mirror');
+      const hostileSource = game.mode === 'campaign' ? source === 'enemy' : source !== tank.team;
+      if (!skipMirror && tank.mirror > 0 && hostileSource) {
+        const sourceTank = [...game.enemies, ...game.players].find(enemy => enemy.alive && enemy.team === source && distance(tank, enemy) < 72);
+        if (sourceTank) damage(game, sourceTank, amount * 0.72, tank.team, true);
         effect(game, 'mirror', tank, 0.32, tank.radius + 12);
       }
       return;
@@ -931,27 +989,42 @@ const api = (() => {
 
     tank.alive = false;
     effect(game, 'explosion', tank, 0.65, tank.radius * 2.8);
-    if (tank.team === 'enemy') {
+    const killer = game.players.find(player => player.team === source);
+    if (killer && isContender(game, tank) && killer !== tank) {
+      killer.kills += 1;
+      tank.deaths += 1;
+      tank.respawnTimer = 2.7;
+      game.kills += 1;
+      if (killer === game.player) game.playerKills += 1;
+      if (killer === game.players[1]) game.allyKills += 1;
+      game.score += 100;
+      updateLeader(game);
+    } else if (isContender(game, tank)) {
+      tank.deaths += 1;
+      tank.respawnTimer = 2.7;
+    }
+    if (tank.team === 'enemy' && game.mode === 'campaign') {
       game.kills += 1;
       if (source === 'player') game.playerKills += 1;
       if (source === 'ally') game.allyKills += 1;
       const baseScore = tank.kind === 'heavy' ? 220 : tank.kind === 'guard' ? 150 : 100;
       game.score += baseScore + (source === 'player' ? 50 : 0);
     }
-    game.events.push({ type: 'kill', team: tank.team, kind: tank.kind || tank.role, source });
+    game.events.push({ type: 'kill', team: tank.team, kind: tank.kind || tank.role, source,
+      victimId: tank.id, killerId: killer?.id || null });
   }
 
   function cast(game, tank, index, target) {
     const skill = tank.skills[index];
     if (!skill) return;
-    if (tank.team === 'enemy' && tank.stun > 0) return;
+    if (tank.team === 'enemy' && game.mode === 'campaign' && tank.stun > 0) return;
     if (tank.cooldowns[index] > 0) return;
     if (skill.id === 'repair' && tank.hp >= tank.maxHp) {
       game.events.push({ type: 'repairFull', team: tank.team });
       return;
     }
     tank.cooldowns[index] = skill.cooldown;
-    game.events.push({ type: 'ability', skill: skill.id, team: tank.team, kind: tank.role, name: skill.name, index });
+    game.events.push({ type: 'ability', skill: skill.id, team: tank.team, playerId: tank.id, kind: tank.role, name: skill.name, index });
 
     switch (skill.id) {
       case 'dash':
@@ -963,10 +1036,14 @@ const api = (() => {
       case 'shield': {
         tank.shield = 2.8;
         effect(game, 'shield', tank, 0.55, tank.radius + 10);
-        const teammate = tank.team === 'player' ? game.ally : game.player;
-        if (teammate.alive && distance(tank, teammate) < 145) {
-          teammate.shield = Math.max(teammate.shield, 2.15);
-          effect(game, 'shield', teammate, 0.55, teammate.radius + 10);
+        const teammates = game.mode === 'campaign'
+          ? [tank.team === 'player' ? game.ally : game.player]
+          : [];
+        for (const teammate of teammates) {
+          if (teammate.alive && distance(tank, teammate) < 145) {
+            teammate.shield = Math.max(teammate.shield, 2.15);
+            effect(game, 'shield', teammate, 0.55, teammate.radius + 10);
+          }
         }
         break;
       }
@@ -978,7 +1055,7 @@ const api = (() => {
         const range = Math.min(distance(tank, target), 330);
         const x = clamp(tank.x + Math.cos(tank.angle) * range, 40, game.width - 40);
         const y = clamp(tank.y + Math.sin(tank.angle) * range, 40, game.height - 40);
-        effect(game, 'frost', tank, 3.45, 99, { x, y, pulse: 0 });
+        effect(game, 'frost', tank, 3.45, 99, { x, y, pulse: 0, ownerId: tank.id });
         break;
       }
       case 'repair': {
@@ -1016,11 +1093,13 @@ const api = (() => {
         effect(game, 'mirror', tank, 0.55, tank.radius + 15);
         break;
       case 'shockwave': {
-        for (const enemy of game.enemies) {
+        for (const enemy of opponents(game, tank)) {
           if (!enemy.alive || !enemy.active || distance(tank, enemy) > 190) continue;
           const angle = direction(tank, enemy);
-          enemy.stun = Math.max(enemy.stun, 0.72);
-          enemy.slow = Math.max(enemy.slow, 1.1);
+          if (enemy.team === 'enemy' && game.mode === 'campaign') {
+            enemy.stun = Math.max(enemy.stun, 0.72);
+            enemy.slow = Math.max(enemy.slow, 1.1);
+          }
           const push = 42;
           if (canMove(game, enemy, enemy.x + Math.cos(angle) * push, enemy.y + Math.sin(angle) * push)) {
             enemy.x += Math.cos(angle) * push;
@@ -1070,10 +1149,12 @@ const api = (() => {
         break;
       }
       case 'emp':
-        for (const enemy of game.enemies) {
+        for (const enemy of opponents(game, tank)) {
           if (!enemy.alive || !enemy.active) continue;
-          enemy.stun = Math.max(enemy.stun, 1.15);
-          enemy.slow = Math.max(enemy.slow, 2);
+          if (enemy.team === 'enemy' && game.mode === 'campaign') {
+            enemy.stun = Math.max(enemy.stun, 1.15);
+            enemy.slow = Math.max(enemy.slow, 2);
+          }
           damage(game, enemy, 14, tank.team);
         }
         effect(game, 'emp', tank, 0.8, 950);
@@ -1091,7 +1172,7 @@ const api = (() => {
       effect(game, 'dash', tank, 0.22, tank.radius * 1.9, { angle: tank.dashAngle });
       tank.trail = 0.032;
     }
-    for (const enemy of game.enemies) {
+    for (const enemy of opponents(game, tank)) {
       if (!enemy.alive || !enemy.active || tank.dashHits.has(enemy.id)) continue;
       if (segmentTank(tank.x, tank.y, dx, dy, enemy, tank.radius + 4) !== Infinity && canSee(game, tank, enemy)) {
         tank.dashHits.add(enemy.id);
@@ -1104,7 +1185,7 @@ const api = (() => {
   }
 
   function drivePlayer(game, input, dt) {
-    const tank = game.player;
+    const tank = input.tank || game.player;
     const target = Number.isFinite(input.aimX) && Number.isFinite(input.aimY)
       ? { x: input.aimX, y: input.aimY }
       : { x: tank.x + Math.cos(tank.angle) * 230, y: tank.y + Math.sin(tank.angle) * 230 };
@@ -1126,8 +1207,7 @@ const api = (() => {
       }
     }
 
-    updatePickups(game, dt);
-    playerFire(game, input);
+    playerFire(game, { ...input, tank });
   }
 
   function chooseTarget(game, tank, options) {
@@ -1248,7 +1328,8 @@ const api = (() => {
       if (gap <= radius) damage(game, tank, source.damage * (1 - 0.55 * gap / radius), source.team);
     }
     if (kind !== 'frag') return;
-    if (game.player.item?.remote === source) game.player.item = null;
+    const owner = game.tanks.find(tank => tank.id === source.ownerId);
+    if (owner?.item?.remote === source) owner.item = null;
     for (let i = 0; i < 16; i++) {
       const angle = i * TAU / 16;
       game.bullets.push({
@@ -1263,7 +1344,9 @@ const api = (() => {
       const mine = game.mines[i];
       mine.arm = Math.max(0, mine.arm - dt);
       mine.ttl -= dt;
-      const triggered = !mine.arm && game.enemies.some(enemy =>
+      const owner = game.tanks.find(tank => tank.id === mine.ownerId);
+      const targets = owner ? opponents(game, owner) : game.enemies;
+      const triggered = !mine.arm && targets.some(enemy =>
         enemy.alive && distance(mine, enemy) <= enemy.radius + 22 && canSee(game, mine, enemy));
       if (triggered) detonate(game, mine);
       if (triggered || mine.ttl <= 0) game.mines.splice(i, 1);
@@ -1271,7 +1354,8 @@ const api = (() => {
   }
 
   function guideMissile(game, bullet, dt) {
-    const target = chooseTarget(game, bullet, game.enemies);
+    const owner = game.tanks.find(tank => tank.id === bullet.ownerId);
+    const target = chooseTarget(game, bullet, owner ? opponents(game, owner) : game.enemies);
     if (!target) return;
     const next = waypoint(game, bullet, target);
     const angle = turn(Math.atan2(bullet.vy, bullet.vx), direction(bullet, next), 12 * dt);
@@ -1343,7 +1427,8 @@ const api = (() => {
       if (bullet.type === 'orb') return false;
 
       if (contactType === 'tank' && hit) {
-        if ((hit.mirror > 0 || hit.reflect > 0) && bullet.team === 'enemy') {
+        if ((hit.mirror > 0 || hit.reflect > 0) &&
+            (game.mode === 'campaign' ? bullet.team === 'enemy' : bullet.team !== hit.team)) {
           bullet.team = hit.team;
           bullet.ownerId = hit.id;
           bullet.type = 'reflected';
@@ -1387,9 +1472,10 @@ const api = (() => {
       if (item.type !== 'frost' || game.status !== 'running') continue;
       item.pulse -= dt;
       const pulse = item.pulse <= 0;
-      for (const enemy of game.enemies) {
+      const owner = game.tanks.find(tank => tank.id === item.ownerId);
+      for (const enemy of owner ? opponents(game, owner) : game.enemies) {
         if (!enemy.alive || !enemy.active || distance(item, enemy) > item.radius + enemy.radius * 0.5) continue;
-        enemy.slow = 0.28;
+        if (enemy.team === 'enemy' && game.mode === 'campaign') enemy.slow = 0.28;
         if (pulse) damage(game, enemy, item.age < 0.08 ? 13 : 4, item.team);
       }
       if (pulse) item.pulse = 0.42;
@@ -1402,6 +1488,45 @@ const api = (() => {
       tank.rewindTimer = 0.1;
       tank.history.push({ x: tank.x, y: tank.y, hp: tank.hp, angle: tank.angle, bodyAngle: tank.bodyAngle, time: game.time });
       while (tank.history.length > 1 && game.time - tank.history[0].time > 3) tank.history.shift();
+    }
+  }
+
+  function respawn(game, tank) {
+    const preferred = { x: tank.spawnX, y: tank.spawnY };
+    const free = point => isPositionFree(game, point.x, point.y, tank.radius) &&
+      game.tanks.every(other => other === tank || !other.alive || distance(point, other) >= tank.radius + other.radius + 4);
+    const point = free(preferred) ? preferred : game.centers.find(free);
+    if (!point) {
+      tank.respawnTimer = 0.25;
+      return;
+    }
+    tank.x = point.x;
+    tank.y = point.y;
+    tank.hp = tank.maxHp;
+    tank.alive = true;
+    tank.active = true;
+    tank.angle = direction(tank, { x: game.width / 2, y: game.height / 2 });
+    tank.bodyAngle = tank.angle;
+    tank.ammo = tank.magazine.capacity;
+    tank.reload = 0;
+    tank.weapon = 0;
+    tank.item = null;
+    tank.firing = false;
+    tank.shield = tank.mirror = tank.reflect = tank.overdrive = tank.quickload = 0;
+    tank.dash = tank.phase = tank.slow = tank.stun = 0;
+    tank.cooldowns.fill(0);
+    tank.history.length = 0;
+    tank.phase = 1.1;
+    tank.respawnTimer = 0;
+    game.events.push({ type: 'respawn', team: tank.team, playerId: tank.id });
+  }
+
+  function updateRespawns(game, dt) {
+    if (game.mode === 'campaign') return;
+    for (const tank of game.players) {
+      if (tank.alive || tank.respawnTimer <= 0) continue;
+      tank.respawnTimer = Math.max(0, tank.respawnTimer - dt);
+      if (tank.respawnTimer <= 0) respawn(game, tank);
     }
   }
 
@@ -1441,6 +1566,17 @@ const api = (() => {
   }
 
   function finish(game) {
+    if (game.mode !== 'campaign') {
+      if (game.time < game.modeTimeLimit) return;
+      const ranked = [...game.players].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths || a.participantIndex - b.participantIndex);
+      const first = ranked[0];
+      const tied = ranked.filter(player => player.kills === first.kills && player.deaths === first.deaths);
+      game.winnerIds = tied.map(player => player.id);
+      game.winnerId = tied.length === 1 ? first.id : null;
+      game.status = tied.length > 1 ? 'draw' : first === game.player ? 'won' : 'lost';
+      game.events.push({ type: game.status === 'draw' ? 'draw' : 'win', winnerId: game.winnerId, winnerIds: game.winnerIds });
+      return;
+    }
     if (game.player.alive && game.kills < game.totalEnemies) return;
     game.status = game.player.alive ? 'won' : 'lost';
     game.events.push({ type: game.status === 'won' ? 'win' : 'lose' });
@@ -1455,10 +1591,24 @@ const api = (() => {
       remaining -= dt;
       if (game.status === 'running') {
         game.time += dt;
+        updateRespawns(game, dt);
         updateTanks(game, dt);
         if (game.player.alive) recordTankState(game, game.player, dt);
-        drivePlayer(game, first ? input : { ...input, skill1: false, skill2: false, firePressed: false }, dt);
-        if (game.ally.alive) driveAlly(game, dt);
+        const playerInputs = Array.isArray(input.players) ? input.players : [input];
+        if (game.mode === 'campaign') {
+          drivePlayer(game, first ? playerInputs[0] : { ...playerInputs[0], skill1: false, skill2: false, skill3: false, firePressed: false }, dt);
+          if (game.ally.alive) driveAlly(game, dt);
+          updatePickups(game, dt);
+        } else {
+          for (const [index, tank] of game.players.entries()) {
+            if (!tank.alive) continue;
+            const playerInput = playerInputs[index] || {};
+            drivePlayer(game, first ? { ...playerInput, tank } : {
+              ...playerInput, tank, skill1: false, skill2: false, skill3: false, firePressed: false,
+            }, dt);
+          }
+          updatePickups(game, dt);
+        }
         for (const enemy of game.enemies) {
           if (enemy.alive && enemy.active) driveEnemy(game, enemy, dt);
         }

@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070b13">
+  <meta name="description" content="走位吧，坦克！视觉升级报告，记录机械纪元风格下的机甲、技能、弹道与战场对照。">
+  <title>战场视觉升级 · 机械纪元</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #070b13;
+      --panel: #0c1420;
+      --panel-raised: #111c2a;
+      --line: #93c6e524;
+      --line-strong: #9ec8e342;
+      --paper: #ecf5ff;
+      --muted: #a6bbce;
+      --subtle: #71869b;
+      --cyan: #33ecff;
+      --blue: #5488ff;
+      --magenta: #fb58d5;
+      --acid: #beff42;
+      --ember: #ff8740;
+      --font-sans: Bahnschrift, "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+      font-family: var(--font-sans);
+      color: var(--paper);
+      background: var(--ink);
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { min-width: 320px; scroll-behavior: smooth; }
+    body {
+      min-width: 320px;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 84% -5%, #154a6c52 0, transparent 36rem),
+        radial-gradient(ellipse at 0 44rem, #2615503b 0, transparent 42rem),
+        var(--ink);
+      line-height: 1.65;
+    }
+    body::before {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      content: "";
+      opacity: .15;
+      background-image: linear-gradient(#afd8ff08 1px, transparent 1px), linear-gradient(90deg, #afd8ff08 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: linear-gradient(to bottom, black, transparent 70%);
+    }
+    a { color: inherit; }
+    img { display: block; max-width: 100%; }
+    .shell { width: min(1280px, calc(100% - 64px)); margin-inline: auto; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      border-bottom: 1px solid #b5dcf219;
+      background: #070b13dc;
+      backdrop-filter: blur(18px);
+    }
+    .nav {
+      min-height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 30px;
+    }
+    .brand { display: flex; align-items: center; gap: 13px; text-decoration: none; white-space: nowrap; }
+    .brand-icon { position: relative; width: 27px; height: 27px; transform: rotate(45deg); border: 1px solid var(--cyan); }
+    .brand-icon::before, .brand-icon::after { position: absolute; content: ""; background: var(--cyan); }
+    .brand-icon::before { inset: 5px; border: 1px solid #b9fbffb0; background: #0c2937; }
+    .brand-icon::after { inset: 10px; box-shadow: 0 0 13px var(--cyan); }
+    .brand-text { font-size: 13px; font-weight: 700; letter-spacing: .1em; }
+    .brand-text small { display: block; margin-top: -5px; color: var(--subtle); font-size: 9px; letter-spacing: .25em; }
+    .nav-links { display: flex; align-items: center; gap: 26px; }
+    .nav-links a { color: var(--muted); font-size: 12px; text-decoration: none; transition: color .18s ease; }
+    .nav-links a:hover, .nav-links a:focus-visible { color: var(--cyan); }
+    .nav-index { padding: 7px 11px; border: 1px solid #33ecff54; color: var(--cyan); font-size: 10px; letter-spacing: .14em; }
+    main { padding-bottom: 38px; }
+    .hero { padding-top: 65px; }
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      color: var(--cyan);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+    }
+    .eyebrow::before { width: 28px; height: 1px; background: var(--cyan); box-shadow: 0 0 12px #33ecffaa; content: ""; }
+    .hero-grid { display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(250px, .82fr); align-items: end; gap: 34px; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { margin-bottom: 0; font-size: clamp(46px, 7vw, 88px); line-height: .99; letter-spacing: -.07em; }
+    h1 span { display: block; }
+    h1 .second-line {
+      margin-top: 12px;
+      background: linear-gradient(102deg, #effcff 2%, #8feeff 29%, #67b4ff 56%, #fa72de 94%);
+      background-clip: text;
+      color: transparent;
+      -webkit-background-clip: text;
+    }
+    .hero-lead { max-width: 620px; margin: 24px 0 0; color: #c1d0df; font-size: 16px; line-height: 1.9; }
+    .hero-brief {
+      padding: 21px 23px;
+      border: 1px solid var(--line-strong);
+      border-left: 2px solid var(--cyan);
+      background: linear-gradient(117deg, #132130d9, #0b121dcc 78%);
+      box-shadow: 22px 25px 70px #0006;
+    }
+    .brief-label { margin-bottom: 8px; color: var(--cyan); font-size: 10px; font-weight: 700; letter-spacing: .19em; }
+    .hero-brief p { margin-bottom: 14px; color: #d3dfeb; font-size: 13px; line-height: 1.8; }
+    .brief-tags { display: flex; flex-wrap: wrap; gap: 7px; }
+    .tag { padding: 4px 8px; border: 1px solid #9db7cf26; color: var(--muted); font-size: 10px; letter-spacing: .03em; }
+    .hero-frame {
+      position: relative;
+      margin-top: 38px;
+      overflow: hidden;
+      border: 1px solid #35eaff7d;
+      background: #08111b;
+      box-shadow: 0 0 0 5px #33ecff08, 0 23px 78px #0009;
+    }
+    .hero-frame::before {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: linear-gradient(180deg, #06101c29 0%, transparent 28% 74%, #06101c6b 100%);
+      content: "";
+    }
+    .hero-frame img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+    .frame-corner { position: absolute; z-index: 2; width: 34px; height: 34px; border-color: var(--cyan); border-style: solid; }
+    .frame-corner.top-left { top: 11px; left: 11px; border-width: 1px 0 0 1px; }
+    .frame-corner.top-right { top: 11px; right: 11px; border-width: 1px 1px 0 0; }
+    .frame-corner.bottom-left { bottom: 11px; left: 11px; border-width: 0 0 1px 1px; }
+    .frame-corner.bottom-right { right: 11px; bottom: 11px; border-width: 0 1px 1px 0; }
+    .frame-label {
+      position: absolute;
+      right: 22px;
+      bottom: 17px;
+      z-index: 2;
+      padding: 5px 9px;
+      border: 1px solid #c0eff64f;
+      background: #06101dd9;
+      color: #dffbff;
+      font-size: 10px;
+      letter-spacing: .1em;
+    }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 22px; border-block: 1px solid var(--line); }
+    .stat { padding: 17px 20px 17px 4px; }
+    .stat + .stat { padding-left: 23px; border-left: 1px solid var(--line); }
+    .stat strong { display: block; color: var(--paper); font-size: 24px; letter-spacing: -.04em; }
+    .stat strong span { color: var(--cyan); }
+    .stat small { color: var(--subtle); font-size: 11px; }
+    .section { padding-top: 86px; scroll-margin-top: 95px; }
+    .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 25px; margin-bottom: 23px; }
+    .section-index { display: block; margin-bottom: 4px; color: var(--cyan); font-size: 10px; font-weight: 700; letter-spacing: .21em; }
+    h2 { margin-bottom: 0; font-size: clamp(26px, 3.5vw, 41px); line-height: 1.2; letter-spacing: -.045em; }
+    .section-note { max-width: 400px; margin-bottom: 2px; color: var(--muted); font-size: 12px; line-height: 1.8; }
+    .comparison-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+    .comparison-card {
+      min-width: 0;
+      padding: 13px;
+      border: 1px solid var(--line);
+      background: linear-gradient(150deg, #0f1925, #0a1019 82%);
+      transition: border-color .2s ease, transform .2s ease;
+    }
+    .comparison-card:hover { transform: translateY(-2px); border-color: #53d9e975; }
+    .comparison-card img { width: 100%; aspect-ratio: 2320 / 1180; object-fit: cover; border: 1px solid #aecde02e; background: #050911; }
+    .comparison-card h3 { margin: 12px 1px 3px; font-size: 15px; }
+    .comparison-card p { margin: 0 1px 2px; color: var(--muted); font-size: 11px; line-height: 1.65; }
+    .card-open { display: flex; align-items: center; justify-content: space-between; gap: 15px; color: var(--cyan); text-decoration: none; }
+    .card-open img { width: calc(100% - 25px); max-width: calc(100% - 25px); flex: none; }
+    .card-open::after { flex: none; color: var(--cyan); content: "↗"; font-size: 17px; }
+    .skill-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 17px; }
+    .skill-card { min-width: 0; padding: 12px; border: 1px solid var(--line); background: #0b121c; }
+    .skill-card img { width: 100%; aspect-ratio: 2320 / 1160; object-fit: cover; background: #050911; }
+    .skill-card.compact img { aspect-ratio: 2320 / 681; }
+    .skill-card figcaption { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 11px 3px 1px; }
+    .skill-card figcaption strong { font-size: 13px; }
+    .skill-card figcaption span { color: var(--subtle); font-size: 10px; text-align: right; }
+    .detail-layout { display: grid; grid-template-columns: 1.1fr .9fr; align-items: stretch; gap: 16px; }
+    .material-image { min-width: 0; padding: 10px; border: 1px solid var(--line); background: var(--panel); }
+    .material-image img { width: 100%; height: 100%; min-height: 245px; object-fit: cover; }
+    .system-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .system {
+      padding: 17px 16px 15px;
+      border: 1px solid var(--line);
+      background: linear-gradient(135deg, #111c29, #0a111a);
+    }
+    .system-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 13px; }
+    .system-num { color: var(--subtle); font-family: Bahnschrift, monospace; font-size: 10px; letter-spacing: .12em; }
+    .system-light { width: 6px; height: 6px; border-radius: 50%; background: var(--system-color, var(--cyan)); box-shadow: 0 0 13px 2px var(--system-color, var(--cyan)); }
+    .system h3 { margin-bottom: 5px; font-size: 13px; }
+    .system p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.75; }
+    .logic {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: linear-gradient(110deg, #0e1723, #0b111a);
+    }
+    .logic-step { position: relative; padding: 23px 24px; }
+    .logic-step + .logic-step { border-left: 1px solid var(--line); }
+    .logic-step + .logic-step::before {
+      position: absolute;
+      top: 29px;
+      left: -6px;
+      z-index: 1;
+      width: 11px;
+      height: 11px;
+      transform: rotate(45deg);
+      border: 1px solid var(--cyan);
+      background: #09131d;
+      content: "";
+    }
+    .logic-step small { display: block; margin-bottom: 8px; color: var(--cyan); font-size: 9px; letter-spacing: .15em; }
+    .logic-step strong { font-size: 13px; }
+    .logic-step p { margin: 6px 0 0; color: var(--muted); font-size: 10px; line-height: 1.7; }
+    .validation { display: grid; grid-template-columns: .9fr 1.1fr; gap: 17px; }
+    .validation-card { padding: 22px 23px; border: 1px solid var(--line); background: var(--panel); }
+    .validation-card.primary { border-color: #35eaff68; background: linear-gradient(130deg, #102332, #0c1420 65%); }
+    .validation-title { margin-bottom: 15px; color: var(--cyan); font-size: 10px; font-weight: 700; letter-spacing: .15em; }
+    .result-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+    .result-line span { color: var(--muted); font-size: 11px; }
+    .result-line strong { color: var(--paper); font-family: Bahnschrift, var(--font-sans); font-size: 15px; }
+    .passed { color: var(--acid) !important; }
+    .guardrail { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .guardrail div { padding: 12px; border: 1px solid #a7d4e31f; background: #111d2a; }
+    .guardrail strong { display: block; margin-bottom: 3px; color: var(--paper); font-size: 11px; }
+    .guardrail span { display: block; color: var(--muted); font-size: 9px; line-height: 1.6; }
+    .files { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
+    .file-link { padding: 13px 13px 14px; border: 1px solid var(--line); background: #0b131d; text-decoration: none; transition: border-color .18s ease, background-color .18s ease; }
+    .file-link:hover, .file-link:focus-visible { border-color: #35eaff72; background: #101d28; }
+    .file-link code { display: block; margin-bottom: 5px; color: #90f4ff; font-family: Bahnschrift, monospace; font-size: 10px; overflow-wrap: anywhere; }
+    .file-link span { color: var(--muted); font-size: 10px; }
+    footer { margin-top: 85px; padding: 18px 0 25px; border-top: 1px solid var(--line); color: var(--subtle); font-size: 10px; }
+    footer .footer-row { display: flex; justify-content: space-between; gap: 20px; }
+    :focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+    @media (min-width: 1600px) { .shell { width: min(1330px, calc(100% - 96px)); } }
+    @media (max-width: 900px) {
+      .shell { width: min(100% - 38px, 700px); }
+      .hero { padding-top: 42px; }
+      .hero-grid { grid-template-columns: 1fr; gap: 19px; }
+      .hero-brief { max-width: 520px; }
+      .hero-frame { margin-top: 24px; }
+      .section { padding-top: 64px; }
+      .system-list { grid-template-columns: 1fr 1fr; }
+      .files { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 600px) {
+      .shell { width: calc(100% - 30px); }
+      .nav { min-height: 62px; }
+      .nav-index { display: none; }
+      .nav-links { gap: 15px; }
+      .nav-links a { font-size: 10px; }
+      .brand { gap: 10px; }
+      .brand-text { font-size: 11px; }
+      .hero { padding-top: 35px; }
+      h1 { font-size: clamp(42px, 12vw, 64px); }
+      .hero-lead { margin-top: 17px; font-size: 13px; }
+      .hero-brief { padding: 16px; }
+      .hero-frame { margin-top: 18px; }
+      .frame-corner { width: 20px; height: 20px; }
+      .frame-corner.top-left, .frame-corner.top-right { top: 7px; }
+      .frame-corner.bottom-left, .frame-corner.bottom-right { bottom: 7px; }
+      .frame-corner.top-left, .frame-corner.bottom-left { left: 7px; }
+      .frame-corner.top-right, .frame-corner.bottom-right { right: 7px; }
+      .stats { grid-template-columns: 1fr 1fr; }
+      .stat { padding: 12px 4px; }
+      .stat + .stat { padding-left: 12px; }
+      .stat:nth-child(3) { padding-left: 4px; border-top: 1px solid var(--line); border-left: 0; }
+      .stat:nth-child(4) { border-top: 1px solid var(--line); }
+      .stat strong { font-size: 21px; }
+      .section { padding-top: 54px; }
+      .section-heading { align-items: start; flex-direction: column; gap: 9px; }
+      .comparison-grid, .skill-grid, .detail-layout, .validation { grid-template-columns: 1fr; }
+      .comparison-card { padding: 9px; }
+      .skill-grid { gap: 11px; }
+      .skill-card { padding: 8px; }
+      .material-image img { min-height: 0; }
+      .system-list { gap: 7px; }
+      .system { padding: 13px 11px; }
+      .logic { grid-template-columns: 1fr; }
+      .logic-step { padding: 17px 18px; }
+      .logic-step + .logic-step { border-top: 1px solid var(--line); border-left: 0; }
+      .logic-step + .logic-step::before { top: -6px; left: 20px; }
+      .guardrail { grid-template-columns: 1fr; gap: 7px; }
+      .files { gap: 7px; }
+      .file-link { padding: 10px 9px; }
+      footer .footer-row { flex-direction: column; gap: 3px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell nav">
+      <a class="brand" href="#top" aria-label="回到报告开头">
+        <span class="brand-icon" aria-hidden="true"></span>
+        <span class="brand-text">战场视觉升级<small>FIELD REPORT / 01</small></span>
+      </a>
+      <nav class="nav-links" aria-label="报告目录">
+        <a href="#comparison">前后对比</a>
+        <a href="#skills">技能特写</a>
+        <a href="#system">设计系统</a>
+        <a href="#validation">验证</a>
+      </nav>
+      <span class="nav-index">M-07&nbsp; / &nbsp;READY</span>
+    </div>
+  </header>
+
+  <main id="top" class="shell">
+    <section class="hero" aria-labelledby="report-title">
+      <div class="hero-grid">
+        <div>
+          <div class="eyebrow">MECHANIZED ERA · VISUAL REBUILD</div>
+          <h1 id="report-title"><span>战场全面</span><span class="second-line">进入机械纪元</span></h1>
+          <p class="hero-lead">把钢铁、霓虹与战术技能压进同一片战场。机甲造型更具层次，地貌转为工业装甲结构，光能技能与每种弹道都有清晰、夺目的辨识度。</p>
+        </div>
+        <aside class="hero-brief" aria-label="改造摘要">
+          <div class="brief-label">MISSION BRIEF / 视觉系统 07</div>
+          <p>冷冽青蓝勾勒机械轮廓，警报红、熔火橙与酸蚀荧绿点亮威胁。让全场保持暗色纵深，把能量、弹道与命中瞬间推到前景。</p>
+          <div class="brief-tags"><span class="tag">黑曜合金</span><span class="tag">高压电弧</span><span class="tag">工业战区</span><span class="tag">强化辨识</span></div>
+        </aside>
+      </div>
+
+      <figure class="hero-frame">
+        <span class="frame-corner top-left"></span><span class="frame-corner top-right"></span>
+        <span class="frame-corner bottom-left"></span><span class="frame-corner bottom-right"></span>
+        <img src="visual-comparison-cyberpunk/final/game.png" width="1920" height="1080" alt="机械纪元风格的游戏实机画面，显示装甲板战场、机甲、导弹和爆炸效果">
+        <figcaption class="frame-label">LIVE ARENA&nbsp; / &nbsp;GAMEPLAY CAPTURE</figcaption>
+      </figure>
+
+      <div class="stats" aria-label="本轮对照范围">
+        <div class="stat"><strong>8 <span>+</span> 3</strong><small>玩家机甲 / 敌方车型</small></div>
+        <div class="stat"><strong>14</strong><small>战斗技能类型</small></div>
+        <div class="stat"><strong>3</strong><small>地图尺寸与区域</small></div>
+        <div class="stat"><strong>25</strong><small>固定状态前后对照</small></div>
+      </div>
+    </section>
+
+    <section id="comparison" class="section" aria-labelledby="comparison-heading">
+      <div class="section-heading">
+        <div><span class="section-index">01 — SAME BATTLE / NEW ARMOR</span><h2 id="comparison-heading">相同战局，两种视觉呈现</h2></div>
+        <p class="section-note">左右画面来自同一地图、同一模拟帧和相同裁切区域，直接比较材质、明暗、装甲与特效的变化。</p>
+      </div>
+      <div class="comparison-grid">
+        <article class="comparison-card">
+          <a class="card-open" href="visual-comparison-cyberpunk/contact-sheets/maps.png"><img src="visual-comparison-cyberpunk/contact-sheets/maps.png" width="2320" height="1180" loading="lazy" alt="枢纽、街巷、峡谷三种地图及机甲的改造前后对照"><span hidden>查看地图全景对照原图</span></a>
+          <h3>地形与甲板结构</h3><p>三张地图改为装配式金属战区，危险区域、传送装置和掩体有独立色彩与结构标记。</p>
+        </article>
+        <article class="comparison-card">
+          <a class="card-open" href="visual-comparison-cyberpunk/contact-sheets/ordnance.png"><img src="visual-comparison-cyberpunk/contact-sheets/ordnance.png" width="2320" height="1180" loading="lazy" alt="激光、加特林、导弹、遥爆弹片与传送弹道的改造前后对照"><span hidden>查看弹道和道具对照原图</span></a>
+          <h3>弹道与战场道具</h3><p>导弹尾焰、弹片旋刃、分色激光与高速弹迹各有轮廓，扫射方向和威胁来源更醒目。</p>
+        </article>
+        <article class="comparison-card">
+          <a class="card-open" href="visual-comparison-cyberpunk/contact-sheets/terrain.png"><img src="visual-comparison-cyberpunk/contact-sheets/terrain.png" width="2320" height="1180" loading="lazy" alt="熔火区域、腐蚀毒池和装甲地板的改造前后对照"><span hidden>查看危险地形对照原图</span></a>
+          <h3>熔火与腐蚀地貌</h3><p>熔火核心更亮更热，酸蚀区域以荧绿警戒框、液面高光与脉动气泡呈现。</p>
+        </article>
+        <article class="comparison-card">
+          <a class="card-open" href="visual-comparison-cyberpunk/contact-sheets/skills-3.png"><img src="visual-comparison-cyberpunk/contact-sheets/skills-3.png" width="2320" height="1180" loading="lazy" alt="电磁脉冲、贯穿射线、相位跃迁和协同护盾的改造前后对照"><span hidden>查看强力技能对照原图</span></a>
+          <h3>范围技能与冲击反馈</h3><p>EMP 电弧、贯穿射线、跃迁残影和六瓣护盾采用不同造型语言，保留各技能的颜色识别。</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="skills" class="section" aria-labelledby="skills-heading">
+      <div class="section-heading">
+        <div><span class="section-index">02 — SKILL DEMONSTRATION</span><h2 id="skills-heading">技能特效，按机制塑形</h2></div>
+        <p class="section-note">不仅提升发光强度，也依据作用方式区别冲击波、屏障、领域、修复、装填与位移的轮廓。</p>
+      </div>
+      <div class="skill-grid">
+        <figure class="skill-card"><a href="visual-comparison-cyberpunk/contact-sheets/skills-1.png"><img src="visual-comparison-cyberpunk/contact-sheets/skills-1.png" width="2320" height="1160" loading="lazy" alt="冲锋、冲击、镜面和维修技能效果前后对比"></a><figcaption><strong>近战冲击 / 反射 / 维修</strong><span>推进尾迹 · 放射冲击 · 机甲屏障</span></figcaption></figure>
+        <figure class="skill-card"><a href="visual-comparison-cyberpunk/contact-sheets/skills-2.png"><img src="visual-comparison-cyberpunk/contact-sheets/skills-2.png" width="2320" height="1160" loading="lazy" alt="快速装填、回溯、超频与扇形齐射前后对比"></a><figcaption><strong>强化与持续火力</strong><span>环绕读数 · 超频推进 · 齐射弹道</span></figcaption></figure>
+        <figure class="skill-card"><a href="visual-comparison-cyberpunk/contact-sheets/skills-3.png"><img src="visual-comparison-cyberpunk/contact-sheets/skills-3.png" width="2320" height="1160" loading="lazy" alt="电磁脉冲、电磁贯穿、相位跃迁和协同护盾前后对比"></a><figcaption><strong>战术级高能技能</strong><span>紫电 EMP · 蓝白贯穿 · 护盾阵列</span></figcaption></figure>
+        <figure class="skill-card compact"><a href="visual-comparison-cyberpunk/contact-sheets/skills-4.png"><img src="visual-comparison-cyberpunk/contact-sheets/skills-4.png" width="2320" height="681" loading="lazy" alt="冰霜领域与奥术爆裂前后对比"></a><figcaption><strong>领域控制 / 核心爆破</strong><span>冰晶棱面 · 熔融光核 · 外抛碎片</span></figcaption></figure>
+      </div>
+    </section>
+
+    <section id="system" class="section" aria-labelledby="system-heading">
+      <div class="section-heading">
+        <div><span class="section-index">03 — MATERIAL / LIGHT / MOTION</span><h2 id="system-heading">统一的机械时代视觉语汇</h2></div>
+        <p class="section-note">地图保留空间可读性，局部的高饱和灯光负责传达阵营、机制与危险级别。</p>
+      </div>
+      <div class="detail-layout">
+        <div class="material-image"><img src="visual-comparison-cyberpunk/contact-sheets/terrain.png" width="2320" height="1180" loading="lazy" alt="不同地图与熔火地貌使用工业金属板、发光焊线与警戒图形"></div>
+        <div class="system-list">
+          <article class="system" style="--system-color:#bacbde"><div class="system-top"><span class="system-num">MATERIAL / 01</span><span class="system-light"></span></div><h3>切面金属装甲</h3><p>分层轮廓、结构压痕、编号面板与焊接边灯构成机械地表。</p></article>
+          <article class="system" style="--system-color:#33ecff"><div class="system-top"><span class="system-num">SPECTRUM / 02</span><span class="system-light"></span></div><h3>阵营与能量色</h3><p>青蓝、白光、紫电、熔火橙与酸蚀绿分层标识。</p></article>
+          <article class="system" style="--system-color:#ff8840"><div class="system-top"><span class="system-num">HAZARD / 03</span><span class="system-light"></span></div><h3>地貌危险边界</h3><p>警戒角标和现场反光突出火坑、毒池、传送门与功能区。</p></article>
+          <article class="system" style="--system-color:#bdff43"><div class="system-top"><span class="system-num">FEEDBACK / 04</span><span class="system-light"></span></div><h3>确定性的动效</h3><p>能量纹路跟随模拟时刻运行，静态地图和机甲细节由缓存绘制。</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="workflow-heading">
+      <div class="section-heading">
+        <div><span class="section-index">04 — VISUAL REVIEW</span><h2 id="workflow-heading">可复查的成对比较</h2></div>
+      </div>
+      <div class="logic">
+        <div class="logic-step"><small>01 / LOCK</small><strong>锁定地图与 seed</strong><p>固定同一段战斗模拟和对应技能时刻。</p></div>
+        <div class="logic-step"><small>02 / MATCH</small><strong>共享同一帧战斗状态</strong><p>用原有和新版渲染器分别绘制相同的游戏状态。</p></div>
+        <div class="logic-step"><small>03 / INSPECT</small><strong>匹配画幅后检查</strong><p>并排审阅机甲、战场、技能和各型炮弹。</p></div>
+      </div>
+    </section>
+
+    <section id="validation" class="section" aria-labelledby="validation-heading">
+      <div class="section-heading">
+        <div><span class="section-index">05 — BUILD / VERIFICATION</span><h2 id="validation-heading">画面升级，战斗系统稳态</h2></div>
+      </div>
+      <div class="validation">
+        <article class="validation-card primary">
+          <div class="validation-title">LOCAL CHECK / 通过</div>
+          <div class="result-line"><span>项目文件语法检查</span><strong>22 项 · <span class="passed">通过</span></strong></div>
+          <div class="result-line"><span>现有自动化测试</span><strong>18 / 18 · <span class="passed">通过</span></strong></div>
+          <div class="result-line"><span>确定性压力战局</span><strong>72 组 · <span class="passed">通过</span></strong></div>
+          <div class="result-line"><span>A/B 截图尺寸</span><strong>50 张 · 1920 px</strong></div>
+        </article>
+        <article class="validation-card">
+          <div class="validation-title">GAMEPLAY GUARDRAILS</div>
+          <div class="guardrail">
+            <div><strong>模拟层不变</strong><span>没有调整伤害、冷却、碰撞或触发规则。</span></div>
+            <div><strong>动态细节可控</strong><span>保留 reduced-motion 路径和地形缓存。</span></div>
+            <div><strong>旧宣传片改动保留</strong><span>这份报告呈现本轮游戏视觉改造。</span></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="files-heading">
+      <div class="section-heading">
+        <div><span class="section-index">06 — SOURCE / EVIDENCE</span><h2 id="files-heading">实现与素材入口</h2></div>
+        <p class="section-note">所有图片使用相对路径，报告放在项目根目录后可直接用浏览器离线打开。</p>
+      </div>
+      <div class="files">
+        <a class="file-link" href="src/render/arena.mjs"><code>src/render/arena.mjs</code><span>地图材质、墙体、火坑与传送效果</span></a>
+        <a class="file-link" href="src/render/effects.mjs"><code>src/render/effects.mjs</code><span>技能、电弧、屏障与爆破特效</span></a>
+        <a class="file-link" href="src/render/paint.mjs"><code>src/render/paint.mjs</code><span>共享矢量绘制组件</span></a>
+        <a class="file-link" href="src/render/canvas-renderer.mjs"><code>src/render/canvas-renderer.mjs</code><span>机甲、炮弹、道具及渲染整合</span></a>
+        <a class="file-link" href="#comparison"><code>A/B CONTACT SHEETS</code><span>逐帧对比材料与各类展示</span></a>
+        <a class="file-link" href="visual-comparison-cyberpunk/final/scenes.json"><code>SCENE_MANIFEST.json</code><span>25 组地图、种子与帧信息</span></a>
+        <a class="file-link" href="visual-comparison-cyberpunk/frames.mjs"><code>CAPTURE_SCRIPT.mjs</code><span>固定时刻的 A/B 采集流程</span></a>
+        <a class="file-link" href="scripts/check.mjs"><code>scripts/check.mjs</code><span>包括新增绘制模块的语法检查</span></a>
+      </div>
+    </section>
+  </main>
+
+  <footer><div class="shell footer-row"><span>走位吧，坦克！ / 视觉系统升级</span><span>MECHANIZED ERA &nbsp;·&nbsp; LOCAL REPORT</span></div></footer>
+</body>
+</html>

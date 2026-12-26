@@ -6,5 +6,7 @@ dist/
 playwright-report/
 test-results/
 .playwright-cli/
+.hyperframes/
+promo/__pycache__/
 promo/edge-profile/
 promo/preview-*.png

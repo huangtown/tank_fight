@@ -1,0 +1,200 @@
+[
+  {
+    "id": "hub",
+    "frame": 220,
+    "name": "枢纽全景",
+    "seed": 611,
+    "map": "medium",
+    "x": 0,
+    "y": 0,
+    "width": 960,
+    "height": 576,
+    "effects": [
+      "damage",
+      "impact"
+    ],
+    "projectiles": [
+      "orb",
+      "arcane"
+    ],
+    "player": [
+      510.5152979055848,
+      365.34491843262447
+    ]
+  },
+  {
+    "id": "shock",
+    "frame": 262,
+    "name": "震荡冲击",
+    "seed": 611,
+    "map": "medium",
+    "x": 270,
+    "y": 272.25,
+    "width": 536,
+    "height": 301.5,
+    "effects": [
+      "damage",
+      "damage",
+      "damage",
+      "damage",
+      "damage",
+      "damage",
+      "damage",
+      "explosion",
+      "damage",
+      "damage",
+      "damage",
+      "explosion",
+      "damage",
+      "shockwave",
+      "damage",
+      "impact",
+      "impact",
+      "muzzle",
+      "damage",
+      "explosion",
+      "impact"
+    ],
+    "projectiles": [
+      "enemy"
+    ],
+    "player": [
+      531.8395025252807,
+      428.07557707309
+    ]
+  },
+  {
+    "id": "emp",
+    "frame": 516,
+    "name": "电磁脉冲",
+    "seed": 805,
+    "map": "medium",
+    "x": 0,
+    "y": 0,
+    "width": 960,
+    "height": 576,
+    "effects": [
+      "frost",
+      "damage",
+      "damage",
+      "damage",
+      "damage",
+      "damage",
+      "damage",
+      "damage",
+      "damage",
+      "damage",
+      "damage",
+      "damage",
+      "damage",
+      "explosion",
+      "damage",
+      "damage",
+      "damage",
+      "damage",
+      "emp",
+      "damage",
+      "damage",
+      "ricochet",
+      "damage",
+      "impact",
+      "ricochet",
+      "ricochet",
+      "damage",
+      "impact",
+      "muzzle",
+      "ricochet",
+      "damage",
+      "explosion",
+      "impact"
+    ],
+    "projectiles": [
+      "enemy",
+      "enemy",
+      "shell",
+      "shell",
+      "shell",
+      "shell",
+      "shell",
+      "shell"
+    ],
+    "player": [
+      496.6410386949922,
+      264.44890883448613
+    ]
+  },
+  {
+    "id": "missile",
+    "frame": 705,
+    "name": "追踪导弹",
+    "seed": 999,
+    "map": "small",
+    "x": 77.5,
+    "y": 332.21875,
+    "width": 305,
+    "height": 171.5625,
+    "effects": [
+      "damage",
+      "damage",
+      "explosion",
+      "damage",
+      "damage",
+      "damage",
+      "damage",
+      "acidHit",
+      "frost",
+      "damage",
+      "damage",
+      "damage",
+      "damage",
+      "damage",
+      "impact",
+      "muzzle",
+      "muzzle",
+      "ricochet"
+    ],
+    "projectiles": [
+      "enemy",
+      "enemy",
+      "enemy",
+      "missile",
+      "arcane",
+      "enemy"
+    ],
+    "player": [
+      248.3218668032009,
+      465.8943883879403
+    ]
+  },
+  {
+    "id": "fire",
+    "frame": 807,
+    "name": "熔火反应炉",
+    "seed": 1096,
+    "map": "large",
+    "x": 208,
+    "y": 15.875,
+    "width": 324,
+    "height": 182.25,
+    "effects": [
+      "frost",
+      "damage",
+      "damage",
+      "damage",
+      "damage",
+      "damage",
+      "fireHit",
+      "muzzle"
+    ],
+    "projectiles": [
+      "enemy",
+      "arcane",
+      "enemy",
+      "enemy"
+    ],
+    "player": [
+      349.2841663399542,
+      97.1989088879891
+    ]
+  }
+]

@@ -2,7 +2,7 @@ import Engine from '../core/game-engine.mjs';
 import { create as createRenderer } from '../render/canvas-renderer.mjs';
 import sound from '../audio/web-audio.mjs';
 import { create as createGarage } from '../ui/tank-garage.mjs';
-import { createSave, parseSave, serializeSave } from '../platform/save.mjs';
+import { createSave, parseSave } from '../platform/save.mjs';
 
 const gameApp = (() => {
   'use strict';
@@ -22,19 +22,23 @@ const gameApp = (() => {
   const touchDirections = new Map();
   const skills = new Set();
   const aim = { x: 0, y: 0, active: false, firingPointer: null };
-  const gamepad = { index: null, previousButtons: new Set() };
+  const gamepad = { previousButtons: new Map() };
   const keys = {
     left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
     up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'],
   };
-  const battleKeys = new Set([...Object.values(keys).flat(), 'Space', 'KeyE', 'KeyQ', 'KeyR']);
-  const statuses = { ready: '待部署', running: '交战中', paused: '已暂停', won: '任务完成', lost: '作战失败' };
+  const battleKeys = new Set([...Object.values(keys).flat(), 'Space', 'KeyE', 'KeyQ', 'KeyR',
+    'Numpad0', 'Numpad1', 'Numpad2', 'Numpad3', 'Numpad4', 'Numpad5', 'Numpad6', 'Numpad7', 'Numpad8', 'Numpad9']);
+  const statuses = { ready: '待部署', running: '交战中', paused: '已暂停', won: '任务完成', lost: '作战失败', draw: '平局' };
+  const modeNames = { campaign: '战役', duel: '决斗', brawl: '混战' };
 
   let game;
   let paused = false;
   let soundRequested = false;
   let announcementEnds = 0;
   let firePressed = false;
+  let p2FirePressed = false;
+  const p2Skills = new Set();
   let previousFrame;
   let lastHud = '';
   let progressSegments = [];
@@ -56,6 +60,7 @@ const gameApp = (() => {
   };
 
   const magazine = byId('magazine');
+  const participantsHud = byId('participants-hud');
   const ammoCount = byId('ammo-count');
   const ammoTitle = byId('ammo-title');
   const ammoSlots = byId('ammo-slots');
@@ -75,12 +80,13 @@ const gameApp = (() => {
 
   function persistSettings() {
     try {
-      localStorage.setItem(settingsKey, serializeSave({
+      localStorage.setItem(settingsKey, JSON.stringify({ ...createSave({
         selectedRole: garage.options().role,
         selectedSkills: garage.options().skills,
         difficulty: document.querySelector('input[name="difficulty"]:checked')?.value,
         mapId: document.querySelector('input[name="map-size"]:checked')?.value,
-      }));
+      }), mode: document.querySelector('input[name="game-mode"]:checked')?.value || 'campaign',
+      playerCount: document.querySelector('input[name="brawl-players"]:checked')?.value || '2' }));
     } catch {
       // Disabled storage should not block a match.
     }
@@ -91,6 +97,15 @@ const gameApp = (() => {
     for (const [name, value] of [['difficulty', savedSettings.difficulty], ['map-size', savedSettings.mapId]]) {
       const input = document.querySelector(`input[name="${name}"][value="${value}"]`);
       if (input) input.checked = true;
+    }
+    try {
+      const stored = JSON.parse(localStorage.getItem(settingsKey) || '{}');
+      const mode = document.querySelector(`input[name="game-mode"][value="${stored.mode}"]`);
+      const count = document.querySelector(`input[name="brawl-players"][value="${stored.playerCount}"]`);
+      if (mode) mode.checked = true;
+      if (count) count.checked = true;
+    } catch {
+      // Existing or malformed settings keep the deployment defaults.
     }
   }
 
@@ -168,6 +183,60 @@ const gameApp = (() => {
     row.classList.toggle('is-critical', hp <= tank.maxHp * 0.25);
   }
 
+  const participantCards = new Map();
+  function ensureParticipantCard(tank) {
+    if (participantCards.has(tank.id)) return participantCards.get(tank.id);
+    const row = document.createElement('div');
+    row.className = 'squad-unit pvp-unit';
+    row.dataset.playerId = tank.id;
+    row.style.setProperty('--tone', ['#5de7ff', '#ff668d', '#f8d36c', '#ad91ff'][tank.participantIndex] || '#7cf0a2');
+    const sprite = document.createElement('i');
+    sprite.className = 'tank-sprite';
+    sprite.setAttribute('aria-hidden', 'true');
+    const main = document.createElement('div');
+    main.className = 'unit-main';
+    const line = document.createElement('div');
+    line.className = 'unit-name';
+    const name = document.createElement('strong');
+    const record = document.createElement('span');
+    const hp = document.createElement('span');
+    hp.className = 'unit-hp';
+    line.append(name, record, hp);
+    const meter = document.createElement('div');
+    meter.className = 'health-track';
+    meter.setAttribute('role', 'meter');
+    meter.setAttribute('aria-valuemin', '0');
+    const fill = document.createElement('i');
+    meter.append(fill);
+    main.append(line, meter);
+    row.append(sprite, main);
+    participantsHud.append(row);
+    const card = { row, name, record, hp, meter };
+    participantCards.set(tank.id, card);
+    return card;
+  }
+
+  function updateParticipantHud() {
+    const multiplayer = game.mode !== 'campaign';
+    byId('squad-title').textContent = multiplayer ? '参战玩家' : '友方编队';
+    byId('squad-units').hidden = multiplayer;
+    byId('participants-hud').hidden = !multiplayer;
+    byId('ally-unit').hidden = multiplayer;
+    if (!multiplayer) return;
+    for (const tank of game.players) {
+      const card = ensureParticipantCard(tank);
+      const hp = Math.ceil(tank.hp);
+      card.name.textContent = `P${tank.participantIndex + 1} · ${Engine.ROLES[tank.role].name}`;
+      card.record.textContent = `击杀 ${tank.kills} / 死亡 ${tank.deaths}`;
+      card.hp.textContent = tank.alive ? hp : `重生 ${Math.ceil(tank.respawnTimer)}s`;
+      card.meter.setAttribute('aria-valuemax', tank.maxHp);
+      card.meter.setAttribute('aria-valuenow', hp);
+      card.meter.firstElementChild.style.width = `${hp / tank.maxHp * 100}%`;
+      card.row.classList.toggle('is-down', !tank.alive);
+      card.row.classList.toggle('is-critical', tank.alive && hp <= tank.maxHp * 0.25);
+    }
+  }
+
   function updateHud() {
     const state = paused ? 'paused' : game.status;
     const player = game.player;
@@ -184,9 +253,12 @@ const gameApp = (() => {
         display.row.style.setProperty('--remaining', progress / 36);
       }
     }
-    const clock = formatTime(game.time);
+    const multiplayer = game.mode !== 'campaign';
+    const shownTime = multiplayer ? Math.max(0, game.modeTimeLimit - game.time) : game.time;
+    const clock = formatTime(shownTime);
     const signature = [
       state, clock, game.kills, game.score, Math.ceil(player.hp), Math.ceil(game.ally.hp), ...cooldowns,
+      ...game.players.flatMap(tank => [tank.kills, tank.deaths, tank.alive, Math.ceil(tank.hp), Math.ceil(tank.respawnTimer)]),
       player.ammo, player.item?.kind, player.item?.ammo, Math.ceil(player.infinite), Math.ceil(player.reflect),
     ].join('|');
     if (lastHud === signature) return;
@@ -196,20 +268,31 @@ const gameApp = (() => {
     hud.status.dataset.state = state;
     hud.statusLabel.textContent = statuses[state];
     hud.map.textContent = `${game.mapName} · ${game.mapSizeName}`;
-    hud.wave.textContent = game.status === 'ready' ? '待命' : `豆包 ${game.totalEnemies - game.kills} / ${game.totalEnemies}`;
+    byId('mode-tag').textContent = modeNames[game.mode] || modeNames.campaign;
+    hud.wave.textContent = game.status === 'ready' ? '待命' : multiplayer
+      ? `P1 击杀 ${player.kills} · 第 ${[...game.players].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths).findIndex(tank => tank === player) + 1} 名`
+      : `豆包 ${game.totalEnemies - game.kills} / ${game.totalEnemies}`;
     hud.wave.classList.toggle('is-active', game.status !== 'ready');
     hud.time.textContent = clock;
-    hud.time.dateTime = `PT${Math.floor(game.time)}S`;
-    hud.killCount.textContent = String(game.kills).padStart(2, '0');
-    hud.score.textContent = `得分 ${String(game.score).padStart(5, '0')}`;
-    hud.total.textContent = game.totalEnemies;
-    hud.progress.setAttribute('aria-valuenow', game.kills);
+    hud.time.dateTime = `PT${Math.floor(shownTime)}S`;
+    hud.killCount.textContent = String(multiplayer ? player.kills : game.kills).padStart(2, '0');
+    hud.score.textContent = multiplayer
+      ? [...game.players].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths)
+        .map((tank, index) => `${index + 1}.P${tank.participantIndex + 1} ${tank.kills}K/${tank.deaths}D`).join(' · ')
+      : `得分 ${String(game.score).padStart(5, '0')}`;
+    byId('score-title').textContent = multiplayer ? '个人击杀' : '已击败豆包';
+    hud.total.textContent = multiplayer ? `/${game.players.length}` : game.totalEnemies;
+    hud.progress.hidden = multiplayer;
+    hud.progress.setAttribute('aria-valuenow', multiplayer ? player.kills : game.kills);
     for (let i = 0; i < progressSegments.length; i += 1) {
       progressSegments[i].classList.toggle('is-filled', i < game.kills);
     }
 
-    updateUnit(hud.player, game.player);
-    updateUnit(hud.ally, game.ally);
+    updateParticipantHud();
+    if (!multiplayer) {
+      updateUnit(hud.player, game.player);
+      updateUnit(hud.ally, game.ally);
+    }
     map.classList.toggle('is-critical', game.player.hp <= game.player.maxHp * .25);
     const role = Engine.ROLES[game.player.role];
     hud.skillTitle.textContent = `${role.name}技能`;
@@ -255,7 +338,9 @@ const gameApp = (() => {
     keyboard.clear();
     touchDirections.clear();
     skills.clear();
+    p2Skills.clear();
     firePressed = false;
+    p2FirePressed = false;
     aim.active = false;
     aim.firingPointer = null;
     gamepad.previousButtons.clear();
@@ -264,7 +349,10 @@ const gameApp = (() => {
   function setUpBattle() {
     const difficulty = document.querySelector('input[name="difficulty"]:checked').value;
     const mapId = document.querySelector('input[name="map-size"]:checked')?.value || 'medium';
-    game = Engine.create({ ...garage.options(), difficulty, mapId });
+    const mode = document.querySelector('input[name="game-mode"]:checked')?.value || 'campaign';
+    const playerCount = Number(document.querySelector('input[name="brawl-players"]:checked')?.value || 2);
+    game = Engine.create({ ...garage.options(), difficulty, mapId, mode, playerCount });
+    byId('local-controls-note').hidden = mode === 'campaign';
     persistSettings();
     map.style.aspectRatio = `${game.width} / ${game.height}`;
     garage.display(game.player, game.ally);
@@ -274,6 +362,8 @@ const gameApp = (() => {
     paused = false;
     lastHud = '';
     clearInput();
+    participantCards.clear();
+    participantsHud.replaceChildren();
     announcement.hidden = true;
     map.classList.remove('is-hit');
     if (progressSegments.length !== game.totalEnemies) {
@@ -318,9 +408,18 @@ const gameApp = (() => {
     clearInput();
     announcement.hidden = true;
     byId('result-screen').dataset.outcome = game.status;
-    byId('result-title').textContent = victory ? '作战胜利' : '坦克已被击毁';
-    byId('result-summary').textContent = `${game.mapName} · 得分 ${game.score} · 击败 ${game.kills} / ${game.totalEnemies} 台敌军 · 用时 ${formatTime(game.time)}`;
-    byId('result-kills').textContent = `你击败 ${game.playerKills} 台 · 队友击败 ${game.allyKills} 台`;
+    if (game.mode === 'campaign') {
+      byId('result-title').textContent = victory ? '作战胜利' : '坦克已被击毁';
+      byId('result-summary').textContent = `${game.mapName} · 得分 ${game.score} · 击败 ${game.kills} / ${game.totalEnemies} 台敌军 · 用时 ${formatTime(game.time)}`;
+      byId('result-kills').textContent = `你击败 ${game.playerKills} 台 · 队友击败 ${game.allyKills} 台`;
+    } else {
+      const ranked = [...game.players].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths);
+      const label = modeNames[game.mode];
+      byId('result-title').textContent = game.status === 'draw' ? '并列结束' : victory ? `${label}胜利` : `${label}结束`;
+      byId('result-summary').textContent = `${game.mapName} · 限时 ${formatTime(game.modeTimeLimit)} · 比赛用时 ${formatTime(game.time)}`;
+      byId('result-kills').textContent = ranked.map((tank, index) =>
+        `${index + 1}. P${tank.participantIndex + 1} ${Engine.ROLES[tank.role].name} · ${tank.kills} 击杀 / ${tank.deaths} 阵亡`).join('　');
+    }
     showScreen('result');
     byId('retry-button').focus({ preventScroll: true });
   }
@@ -333,11 +432,17 @@ const gameApp = (() => {
     return options.some(key => keyboard.has(key)) || [...touchDirections.values()].some(key => options.includes(key));
   }
 
-  function readGamepadInput() {
-    if (!navigator.getGamepads) return { x: 0, y: 0, aimX: 0, aimY: 0, aimActive: false, fire: false, firePressed: false, skill1: false, skill2: false, skill3: false };
-    const pads = navigator.getGamepads();
-    const pad = gamepad.index === null ? [...pads].find(Boolean) : pads[gamepad.index];
-    if (!pad) return { x: 0, y: 0, aimX: 0, aimY: 0, aimActive: false, fire: false, firePressed: false, skill1: false, skill2: false, skill3: false };
+  function emptyInput() {
+    return { x: 0, y: 0, aimX: 0, aimY: 0, aimActive: false, fire: false, firePressed: false,
+      skill1: false, skill2: false, skill3: false };
+  }
+
+  function readGamepadInput(playerIndex, tank) {
+    if (!navigator.getGamepads) return emptyInput();
+    const pads = [...navigator.getGamepads()].filter(Boolean).sort((a, b) => a.index - b.index);
+    const padSlot = game.mode === 'campaign' ? (playerIndex === 0 ? 0 : -1) : playerIndex - 2;
+    const pad = padSlot >= 0 ? pads[padSlot] : null;
+    if (!pad) return emptyInput();
     const axis = value => {
       const deadZone = 0.16;
       const magnitude = Math.abs(value || 0);
@@ -349,13 +454,14 @@ const gameApp = (() => {
     const rightX = axis(pad.axes[2]);
     const rightY = axis(pad.axes[3]);
     const pressed = index => Boolean(pad.buttons[index]?.pressed);
-    const newlyPressed = index => pressed(index) && !gamepad.previousButtons.has(index);
+    const previousButtons = gamepad.previousButtons.get(pad.index) || new Set();
+    const newlyPressed = index => pressed(index) && !previousButtons.has(index);
     const currentButtons = new Set([...pad.buttons].flatMap((button, index) => button.pressed ? [index] : []));
-    gamepad.previousButtons = currentButtons;
+    gamepad.previousButtons.set(pad.index, currentButtons);
     return {
       x: leftX, y: leftY,
-      aimX: game.player.x + rightX * 420,
-      aimY: game.player.y + rightY * 420,
+      aimX: tank.x + rightX * 420,
+      aimY: tank.y + rightY * 420,
       aimActive: Math.hypot(rightX, rightY) > 0,
       fire: pressed(7) || pressed(5),
       firePressed: newlyPressed(7) || newlyPressed(5),
@@ -364,35 +470,56 @@ const gameApp = (() => {
   }
 
   function readInput() {
-    let x = Number(directionHeld(keys.right)) - Number(directionHeld(keys.left));
-    let y = Number(directionHeld(keys.down)) - Number(directionHeld(keys.up));
-    const padInput = readGamepadInput();
-    if (!x && !y) {
-      x = padInput.x;
-      y = padInput.y;
-    }
-    if (x && y) {
-      x *= Math.SQRT1_2;
-      y *= Math.SQRT1_2;
-    }
-    if (padInput.aimActive) {
-      aim.x = Math.max(0, Math.min(game.width, padInput.aimX));
-      aim.y = Math.max(0, Math.min(game.height, padInput.aimY));
-      aim.active = true;
-    }
-    const input = {
-      x, y,
-      aimX: aim.active ? aim.x : game.player.x + Math.cos(game.player.angle) * 140,
-      aimY: aim.active ? aim.y : game.player.y + Math.sin(game.player.angle) * 140,
-      fire: firePressed || padInput.fire || aim.firingPointer !== null || keyboard.has('Space'),
-      firePressed: firePressed || padInput.firePressed,
-      skill1: skills.has(1) || padInput.skill1,
-      skill2: skills.has(2) || padInput.skill2,
-      skill3: skills.has(3) || padInput.skill3,
-    };
+    const inputs = game.players.map((tank, playerIndex) => {
+      const padInput = readGamepadInput(playerIndex, tank);
+      if (playerIndex === 0) {
+        const horizontal = game.mode === 'campaign' ? keys : {
+          left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'],
+        };
+        let x = Number(directionHeld(horizontal.right)) - Number(directionHeld(horizontal.left));
+        let y = Number(directionHeld(horizontal.down)) - Number(directionHeld(horizontal.up));
+        if (!x && !y) { x = padInput.x; y = padInput.y; }
+        if (x && y) { x *= Math.SQRT1_2; y *= Math.SQRT1_2; }
+        if (padInput.aimActive) {
+          aim.x = Math.max(0, Math.min(game.width, padInput.aimX));
+          aim.y = Math.max(0, Math.min(game.height, padInput.aimY));
+          aim.active = true;
+        }
+        return {
+          x, y,
+          aimX: aim.active ? aim.x : tank.x + Math.cos(tank.angle) * 140,
+          aimY: aim.active ? aim.y : tank.y + Math.sin(tank.angle) * 140,
+          fire: firePressed || padInput.fire || aim.firingPointer !== null || keyboard.has('Space'),
+          firePressed: firePressed || padInput.firePressed,
+          aimActive: aim.active || padInput.aimActive,
+          skill1: skills.has(1) || padInput.skill1,
+          skill2: skills.has(2) || padInput.skill2,
+          skill3: skills.has(3) || padInput.skill3,
+        };
+      }
+      if (playerIndex === 1 && game.mode !== 'campaign') {
+        let x = Number(keyboard.has('ArrowRight')) - Number(keyboard.has('ArrowLeft'));
+        let y = Number(keyboard.has('ArrowDown')) - Number(keyboard.has('ArrowUp'));
+        if (x && y) { x *= Math.SQRT1_2; y *= Math.SQRT1_2; }
+        const aimX = Number(keyboard.has('Numpad6')) - Number(keyboard.has('Numpad4'));
+        const aimY = Number(keyboard.has('Numpad5')) - Number(keyboard.has('Numpad8'));
+        const aimActive = Boolean(aimX || aimY);
+        return {
+          x, y,
+          aimX: aimActive ? Math.max(0, Math.min(game.width, tank.x + aimX * 420)) : tank.x + Math.cos(tank.angle) * 140,
+          aimY: aimActive ? Math.max(0, Math.min(game.height, tank.y + aimY * 420)) : tank.y + Math.sin(tank.angle) * 140,
+          fire: keyboard.has('Numpad0'), firePressed: keyboard.has('Numpad0') && p2FirePressed,
+          aimActive,
+          skill1: p2Skills.has(1), skill2: p2Skills.has(2), skill3: p2Skills.has(3),
+        };
+      }
+      return padInput;
+    });
     skills.clear();
     firePressed = false;
-    return input;
+    p2Skills.clear();
+    p2FirePressed = false;
+    return { players: inputs };
   }
 
   function setAim(event) {
@@ -429,13 +556,10 @@ const gameApp = (() => {
   canvas.addEventListener('contextmenu', event => event.preventDefault());
 
   window.addEventListener('gamepadconnected', event => {
-    gamepad.index = event.gamepad.index;
-    showNotice('手柄已连接 · 左摇杆移动 · 右摇杆瞄准');
+    showNotice(`手柄 ${event.gamepad.index + 1} 已连接 · 左摇杆移动 · 右摇杆瞄准`);
   });
   window.addEventListener('gamepaddisconnected', event => {
-    if (gamepad.index !== event.gamepad.index) return;
-    gamepad.index = null;
-    gamepad.previousButtons.clear();
+    gamepad.previousButtons.delete(event.gamepad.index);
   });
 
   document.addEventListener('keydown', event => {
@@ -464,6 +588,10 @@ const gameApp = (() => {
     if (!event.repeat && event.code === 'KeyE') skills.add(1);
     if (!event.repeat && event.code === 'KeyQ') skills.add(2);
     if (!event.repeat && event.code === 'KeyR') skills.add(3);
+    if (!event.repeat && event.code === 'Numpad0') p2FirePressed = true;
+    if (!event.repeat && event.code === 'Numpad1') p2Skills.add(1);
+    if (!event.repeat && event.code === 'Numpad2') p2Skills.add(2);
+    if (!event.repeat && event.code === 'Numpad3') p2Skills.add(3);
   });
   document.addEventListener('keyup', event => keyboard.delete(event.code));
   window.addEventListener('blur', clearInput);
@@ -505,7 +633,7 @@ const gameApp = (() => {
   function handleEvents() {
     for (const event of game.events.splice(0)) {
       sound.event(event);
-      if (event.type === 'win' || event.type === 'lose') showResult();
+      if (event.type === 'win' || event.type === 'lose' || event.type === 'draw') showResult();
       if (game.status !== 'running') continue;
       if (event.type === 'wave') showAnnouncement('作战开始');
       if (event.type === 'repairFull' && event.team === 'player') showAnnouncement('耐久已满 · 维修未消耗');
@@ -514,9 +642,12 @@ const gameApp = (() => {
         showAnnouncement(item.duration ? `${item.name} · ${item.duration} 秒` : `${item.name} · ${item.hint}`);
       }
       if (event.type === 'hit' && event.team === 'player' && !motion.matches) map.classList.add('is-hit');
-      if (event.type === 'ability' && event.team === 'player') showAnnouncement(event.name);
-      if (event.type === 'kill' && event.team === 'ally') showAnnouncement('队友被击毁');
-      if (event.type === 'kill' && event.source === 'player' && event.team === 'enemy') {
+      if (event.type === 'ability' && (event.team === 'player' || (game.mode !== 'campaign' && event.playerId === game.player.id))) showAnnouncement(event.name);
+      if (event.type === 'kill' && game.mode === 'campaign' && event.team === 'ally') showAnnouncement('队友被击毁');
+      if (event.type === 'kill' && game.mode !== 'campaign' && event.victimId === game.player.id) showAnnouncement('玩家 1 被击毁 · 即将重生');
+      if (event.type === 'kill' && (game.mode === 'campaign'
+        ? event.source === 'player' && event.team === 'enemy'
+        : event.killerId === game.player.id)) {
         streak = game.time - lastKillAt <= 2 ? streak + 1 : 1;
         lastKillAt = game.time;
         if (streak > 1) showAnnouncement(`${streak} 连击！`);
@@ -545,7 +676,7 @@ const gameApp = (() => {
       catalog.showModal();
     });
   }
-  document.querySelectorAll('input[name="difficulty"], input[name="map-size"]').forEach(input => {
+  document.querySelectorAll('input[name="difficulty"], input[name="map-size"], input[name="game-mode"], input[name="brawl-players"]').forEach(input => {
     input.addEventListener('change', () => {
       sound.play('select');
       setUpBattle();
@@ -599,13 +730,17 @@ const gameApp = (() => {
     const paintSize = `${canvas.clientWidth}x${canvas.clientHeight}@${devicePixelRatio}`;
     const moving = !paused && (game.status === 'running' || game.effects.length > 0 || game.events.length > 0);
     if (!moving && lastPaint === paintSize) return;
+    const frameInput = readyToFight() ? readInput() : { players: [] };
     if (delta > 0 && moving) {
-      Engine.update(game, delta, readyToFight() ? readInput() : {});
+      Engine.update(game, delta, frameInput);
       handleEvents();
       updateHud();
     }
     renderer.render(game, {
       aimX: aim.x, aimY: aim.y, hasAim: aim.active && readyToFight(),
+      playerAims: game.mode === 'campaign' ? [] : frameInput.players.map((input, index) => ({
+        playerId: game.players[index]?.id, x: input.aimX, y: input.aimY, active: Boolean(input.aimActive),
+      })),
       reducedMotion: motion.matches,
     });
     lastPaint = paintSize;

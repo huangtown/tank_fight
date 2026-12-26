@@ -5,7 +5,8 @@ import path from 'node:path';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const files = [
   'engine.js', 'renderer.js', 'sound.js', 'garage.js', 'app.js',
-  'src/core/game-engine.mjs', 'src/render/canvas-renderer.mjs', 'src/audio/web-audio.mjs',
+  'src/core/game-engine.mjs', 'src/render/canvas-renderer.mjs', 'src/render/arena.mjs',
+  'src/render/effects.mjs', 'src/render/paint.mjs', 'src/audio/web-audio.mjs',
   'src/ui/tank-garage.mjs', 'src/app/game-app.mjs', 'src/main.mjs', 'scripts/dev-server.mjs',
   'src/content/catalog.mjs', 'src/core/simulation.mjs', 'src/platform/save.mjs',
   'src/content/maps.mjs', 'scripts/stress.mjs',

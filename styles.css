@@ -174,7 +174,7 @@ main { display: grid; grid-row: 2; align-items: center; min-width: 0; }
 .role-picker { position: relative; display: flex; align-items: stretch; gap: 18px; height: 270px; min-width: 0; overflow-x: auto; overflow-y: hidden; padding: 20px calc((100% - min(320px, 68%)) / 2); scroll-padding-inline: 50%; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; }
 .role-picker::-webkit-scrollbar { display: none; }
 .role-choice, .difficulty-picker label, .map-picker label { position: relative; }
-.role-choice input, .difficulty-picker input, .map-picker input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.role-choice input, .difficulty-picker input, .map-picker input, .game-mode-picker input, .brawl-player-picker input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .role-face {
   position: relative; flex-direction: column; justify-content: flex-start; gap: 4px; min-height: 226px; height: 100%;
   padding: 12px 15px; font-weight: 800; font-size: clamp(14px, 1.11vw, 19px); line-height: 1.3;
@@ -248,8 +248,23 @@ main { display: grid; grid-row: 2; align-items: center; min-width: 0; }
 }
 .deployment-option-line { display: grid; grid-template-columns: 70px minmax(0, 1fr); align-items: center; gap: 8px; }
 .map-picker, .difficulty-picker { display: flex; width: 100%; min-width: 0; gap: 5px; }
+.game-mode-picker, .brawl-player-picker { display: flex; width: 100%; min-width: 0; gap: 4px; }
 .map-picker label, .difficulty-picker label { flex: 1; min-width: 0; }
+.game-mode-picker label, .brawl-player-picker label { position: relative; flex: 1; min-width: 0; }
 .difficulty-picker span { display: block; padding-block: .5em; text-align: center; font-size: .93em; color: var(--muted); background: #10112b; border: 2px solid #3a3c61; }
+.game-mode-picker span {
+  display: grid; min-height: 42px; align-content: center; justify-items: center; gap: 2px; padding: 4px 2px;
+  color: var(--muted); text-align: center; background: #10112b; border: 2px solid #3a3c61;
+}
+.game-mode-picker strong { font-size: .92em; line-height: 1.1; }
+.game-mode-picker small { color: #9299bd; font-size: .66em; line-height: 1.1; font-weight: 500; white-space: nowrap; }
+.brawl-player-line { display: none; }
+.deployment-options:has(.game-mode-picker input[value="brawl"]:checked) .brawl-player-line { display: grid; }
+.deployment-options:has(.game-mode-picker input[name="game-mode"]:checked:not([value="campaign"])) #difficulty-option-line { display: none; }
+.brawl-player-picker span {
+  display: block; padding: .42em 2px; text-align: center; font-size: .9em; color: var(--muted);
+  background: #10112b; border: 2px solid #3a3c61;
+}
 .map-picker span {
   display: grid; min-height: 42px; align-content: center; justify-items: center; gap: 2px; padding: 4px 3px;
   color: var(--muted); text-align: center; background: #10112b; border: 2px solid #3a3c61;
@@ -258,10 +273,13 @@ main { display: grid; grid-row: 2; align-items: center; min-width: 0; }
 .map-picker small { color: #9299bd; font-size: .68em; line-height: 1.1; font-weight: 500; }
 .difficulty-picker label:hover span { color: var(--text); border-color: #797b9c; }
 .map-picker label:hover span { color: var(--text); border-color: #797b9c; }
+.game-mode-picker label:hover span, .brawl-player-picker label:hover span { color: var(--text); border-color: #797b9c; }
 .difficulty-picker input:checked + span { color: var(--gold); background: #3b3040; border-color: #edb245; }
 .map-picker input:checked + span { color: var(--gold); background: #3b3040; border-color: #edb245; }
+.game-mode-picker input:checked + span, .brawl-player-picker input:checked + span { color: var(--gold); background: #3b3040; border-color: #edb245; }
 .map-picker input:checked + span small { color: #e5c86e; }
-.difficulty-picker input:focus-visible + span, .map-picker input:focus-visible + span { outline: 3px solid #fff6c4; outline-offset: 2px; }
+.game-mode-picker input:checked + span small { color: #e5c86e; }
+.difficulty-picker input:focus-visible + span, .map-picker input:focus-visible + span, .game-mode-picker input:focus-visible + span, .brawl-player-picker input:focus-visible + span { outline: 3px solid #fff6c4; outline-offset: 2px; }
 .item-icon {
   flex: none; width: 24px; height: 24px; display: block; image-rendering: pixelated;
   background: url(items.png) no-repeat calc(var(--sprite) * 100% / 6) 0 / 700% 100%;
@@ -311,6 +329,10 @@ body:not([data-screen="deploy"]) { --header: clamp(48px, 7.5svh, 78px); --foot: 
 .battle-header { padding: 0 10px; height: 46px; gap: 16px; }
 .battle-title, .side-panel h2 { gap: 9px; font-weight: 800; font-size: 16px; }
 .battle-title { letter-spacing: .06em; }
+.mode-tag {
+  padding: 3px 8px; color: #8ef4ff; font-size: 11px; font-weight: 800; letter-spacing: .04em; white-space: nowrap;
+  border: 1px solid #367b96; background: #102637; box-shadow: inset 0 1px #ffffff12, 0 0 9px #22c9f52b;
+}
 .map-tag {
   padding: 3px 8px; color: #c4c9e8; font-size: 11px; font-weight: 700; letter-spacing: .06em;
   border: 1px solid #515680; background: #151735; box-shadow: inset 0 1px #ffffff12;
@@ -365,6 +387,13 @@ body:not([data-screen="deploy"]) { --header: clamp(48px, 7.5svh, 78px); --foot: 
 .health-track i { display: block; height: 100%; background: var(--tone); box-shadow: inset 0 2px #ffffff45; transition: width .15s; }
 .squad-unit.is-critical { --tone: var(--red); }
 .squad-unit.is-down { opacity: .55; filter: grayscale(1); }
+.participants-hud:not([hidden]) { display: grid; gap: 10px; }
+.participants-hud[hidden] { display: none; }
+.participants-hud .pvp-unit { margin-top: 0; border-left: 2px solid var(--tone); padding-left: 6px; }
+.participants-hud .pvp-unit .unit-name { min-width: 0; gap: 5px; }
+.participants-hud .pvp-unit .unit-name strong { color: var(--tone); }
+.participants-hud .pvp-unit .unit-name span:not(.unit-hp) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.participants-hud .pvp-unit .health-track { flex: 1; min-width: 36px; }
 .supply-panel { display: grid; gap: 13px; }
 .magazine { --ammo: var(--gold); }
 .ammo-heading, .shield-buff { display: flex; align-items: center; gap: 8px; }
@@ -431,6 +460,7 @@ body:not([data-screen="deploy"]) { --header: clamp(48px, 7.5svh, 78px); --foot: 
 .close { width: 38px; height: 38px; font: bold 27px var(--mono); }
 .help-controls div { display: grid; grid-template-columns: 95px 1fr; gap: 8px; align-items: center; min-height: 46px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
 .help-controls dd { margin: 0; font-size: 13px; color: #d3d8ff; }
+.help-dialog h3 { margin: 13px 0 3px; color: #8ef4ff; font-size: 14px; }
 .help-dialog p { font-size: 13px; line-height: 1.7; color: var(--muted); margin-top: 8px; }
 #help-catalog { font-size: 14px; margin-top: 16px; min-height: 38px; }
 #catalog { width: min(598px, calc(100% - 26px)); }
@@ -1055,8 +1085,16 @@ body:not([data-screen="deploy"]) { --header: clamp(48px, 7.5svh, 78px); --foot: 
   .deploy-card .slot strong { overflow: hidden; text-overflow: ellipsis; }
   .deployment-actions { display: grid; gap: 7px; margin-top: 8px; }
   .deployment-options { margin: 0; font-size: 12px; }
+  .game-mode-picker span { min-height: 37px; }
+  .mode-tag { padding: 2px 5px; font-size: 10px; }
   .deploy-card .catalog-button { min-height: 30px; margin: 0; }
   .deploy-card #start-button { min-height: 44px; }
+}
+
+@media (max-width: 390px) {
+  .battle-header { gap: 5px; }
+  .mode-tag { padding-inline: 3px; font-size: 9px; }
+  .map-tag { padding-inline: 4px; font-size: 9px; }
 }
 
 @media (min-width: 701px) {

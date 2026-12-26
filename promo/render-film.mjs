@@ -93,9 +93,11 @@ const ffmpegExit = new Promise((resolveExit, reject) => {
   ffmpeg.once('close', code => code === 0 ? resolveExit() : reject(new Error(ffmpegError || `ffmpeg exited with ${code}`)));
 });
 
-const duration = 34;
 const fps = 24;
-const totalFrames = duration * fps;
+const durationResult = await evaluate('window.duration');
+const duration = Number(durationResult.result?.value);
+if (!Number.isFinite(duration) || duration <= 0) throw new Error('The promo scene reported an invalid duration.');
+const totalFrames = Math.round(duration * fps);
 for (let frame = 0; frame < totalFrames; frame += 1) {
   const time = frame / fps;
   const seekResult = await evaluate(`window.seek(${time})`);

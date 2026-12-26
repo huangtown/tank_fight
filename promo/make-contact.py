@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 
 FFMPEG = Path(r'D:\Computation\ffmpeg\bin\ffmpeg.exe')
-TIMES = [1.2, 6, 11, 16, 21, 26, 30.9, 31.9, 33.4]
+TIMES = [.9, 5, 7.2, 11.4, 15.2, 16.8, 19.7, 21.7, 23.4, 25.8, 28.2, 30.7, 31.3, 32.3, 39.4]
 
 
 def main(video_path, output_directory):

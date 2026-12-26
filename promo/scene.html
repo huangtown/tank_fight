@@ -9,24 +9,32 @@
     * { box-sizing: border-box; }
     html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #0b0e12; }
     body { color: #e2e6e8; }
-    #stage { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(ellipse at 78% 95%, #641d32 0%, #211a27 36%, #0b0e12 75%); }
-    #battle-wrap { position: absolute; left: 60px; top: 0; width: 1800px; height: 1080px; overflow: hidden; transform-origin: center; }
+    #stage { --shot-rgb: 204,140,117; position: absolute; inset: 0; overflow: hidden; background: radial-gradient(ellipse at 78% 95%, #641d32 0%, #211a27 36%, #0b0e12 75%); }
+    #battle-wrap { position: absolute; left: 60px; top: 0; width: 1800px; height: 1080px; overflow: hidden; transform-origin: center; will-change: transform; }
     #battle { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
     #shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(8,10,14,.84) 0%, rgba(8,10,14,.45) 28%, transparent 68%), linear-gradient(0deg, rgba(6,8,10,.82) 0%, transparent 48%, rgba(8,10,14,.35) 100%); }
+    #impact-burst { position: absolute; inset: -8%; pointer-events: none; opacity: 0; mix-blend-mode: screen; transform-origin: 63% 52%; background: radial-gradient(ellipse at 63% 52%, rgba(255,255,235,.86) 0%, rgba(var(--shot-rgb),.42) 7%, rgba(var(--shot-rgb),.12) 20%, transparent 42%), repeating-conic-gradient(from 0deg at 63% 52%, transparent 0deg 9deg, rgba(var(--shot-rgb),.2) 9.2deg 10deg, transparent 10.2deg 20deg); mask-image: radial-gradient(ellipse at 63% 52%, #000 0%, transparent 58%); }
+    #flare-streak { position: absolute; z-index: 3; top: 48%; left: 12%; width: 76%; height: 3px; opacity: 0; pointer-events: none; transform-origin: center; background: linear-gradient(90deg, transparent 0%, rgba(var(--shot-rgb),0) 18%, rgba(var(--shot-rgb),.96) 50%, rgba(255,255,245,.95) 52%, rgba(var(--shot-rgb),.82) 54%, transparent 100%); box-shadow: 0 0 16px rgba(var(--shot-rgb),.8), 0 0 46px rgba(var(--shot-rgb),.38); mix-blend-mode: screen; }
+    #letterbox { position: absolute; inset: 0; z-index: 7; pointer-events: none; background: linear-gradient(#050609 0 46px, transparent 46px calc(100% - 46px), #050609 calc(100% - 46px)); }
     #grain { position: absolute; inset: 0; opacity: .07; pointer-events: none; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E"); }
-    #brand { position: absolute; top: 70px; left: 104px; display: flex; gap: 18px; align-items: center; font-size: 26px; letter-spacing: .16em; font-weight: 400; opacity: .82; }
+    #brand { position: absolute; top: 70px; left: 104px; display: flex; gap: 18px; align-items: center; font-size: 26px; letter-spacing: .16em; font-weight: 400; opacity: .88; }
     #brand::before { content: ""; width: 38px; height: 2px; background: #cc8c75; }
     #counter { position: absolute; right: 112px; top: 68px; text-align: right; color: #d3dce1; font-size: 21px; letter-spacing: .12em; }
     #counter strong { font-size: 40px; font-weight: 400; color: #e2e6e8; }
     #copy { position: absolute; left: 112px; bottom: 132px; width: 1100px; min-height: 250px; }
-    #eyebrow { margin: 0 0 20px; color: #cc8c75; font-size: 22px; letter-spacing: .24em; font-weight: 400; }
-    #headline { margin: 0; max-width: 1060px; font-size: 82px; line-height: 1.12; letter-spacing: .015em; font-weight: 400; text-shadow: 0 3px 32px rgba(0,0,0,.48); }
-    #subline { margin: 20px 0 0; font-size: 28px; line-height: 1.4; color: #c0c8cf; font-weight: 400; letter-spacing: .08em; }
-    #progress { position: absolute; bottom: 0; left: 0; width: 100%; height: 4px; background: rgba(226,230,232,.18); }
-    #progress-fill { width: 0; height: 100%; background: #cc8c75; }
+    #eyebrow { display: flex; align-items: center; gap: 18px; margin: 0 0 20px; color: rgb(var(--shot-rgb)); font-size: 22px; letter-spacing: .2em; font-weight: 400; text-shadow: 0 0 22px rgba(var(--shot-rgb),.36); }
+    #eyebrow::before { content: ""; width: 46px; height: 2px; flex: none; background: rgb(var(--shot-rgb)); box-shadow: 0 0 18px rgba(var(--shot-rgb),.6); }
+    #headline { margin: 0; max-width: 1060px; font-size: 86px; line-height: 1.08; letter-spacing: .015em; font-weight: 400; text-shadow: 0 3px 32px rgba(0,0,0,.62); }
+    #subline { margin: 20px 0 0; font-size: 28px; line-height: 1.4; color: #d0d7db; font-weight: 400; letter-spacing: .04em; text-shadow: 0 2px 18px rgba(0,0,0,.58); }
+    #feature-card { position: absolute; right: 112px; bottom: 142px; width: 450px; padding: 19px 24px 21px; border-left: 3px solid rgb(var(--shot-rgb)); background: linear-gradient(90deg, rgba(11,14,18,.9), rgba(11,14,18,.58) 72%, transparent); box-shadow: inset 18px 0 36px rgba(var(--shot-rgb),.08); opacity: 0; transform: translateX(20px); pointer-events: none; }
+    #feature-kicker { margin: 0 0 9px; color: rgb(var(--shot-rgb)); font-size: 16px; letter-spacing: .2em; text-shadow: 0 0 20px rgba(var(--shot-rgb),.55); }
+    #feature-title { margin: 0; color: #e2e6e8; font-size: 36px; font-weight: 400; line-height: 1.14; text-shadow: 0 2px 18px rgba(0,0,0,.65); }
+    #feature-copy { margin: 9px 0 0; color: #c0c8cf; font-size: 20px; line-height: 1.35; letter-spacing: .025em; text-shadow: 0 2px 16px rgba(0,0,0,.62); }
+    #progress { position: absolute; z-index: 8; bottom: 46px; left: 0; width: 100%; height: 3px; background: rgba(226,230,232,.2); }
+    #progress-fill { width: 0; height: 100%; background: rgb(var(--shot-rgb)); box-shadow: 0 0 18px rgba(var(--shot-rgb),.68); }
     #title-lockup { position: absolute; left: 112px; right: 112px; bottom: 142px; text-align: center; opacity: 0; transform: translateY(18px); }
-    #title-lockup .game-name { font-size: 136px; letter-spacing: .05em; font-weight: 400; color: #f0f1f1; text-shadow: 0 4px 44px rgba(0,0,0,.56); }
-    #title-lockup .game-tag { margin-top: 14px; font-size: 25px; color: #cc8c75; letter-spacing: .25em; }
+    #title-lockup .game-name { font-size: 144px; letter-spacing: .045em; font-weight: 400; color: #f0f1f1; text-shadow: 0 4px 44px rgba(0,0,0,.66); }
+    #title-lockup .game-tag { display: inline-block; margin-top: 20px; padding: 12px 24px; border-top: 1px solid rgba(var(--shot-rgb),.85); border-bottom: 1px solid rgba(var(--shot-rgb),.46); font-size: 25px; color: rgb(var(--shot-rgb)); letter-spacing: .25em; text-shadow: 0 0 22px rgba(var(--shot-rgb),.45); }
     #frame { position: absolute; inset: 28px; border: 1px solid rgba(226,230,232,.13); pointer-events: none; }
   </style>
 </head>
@@ -34,6 +42,8 @@
   <main id="stage">
     <div id="battle-wrap"><canvas id="battle" width="1280" height="768"></canvas></div>
     <div id="shade"></div>
+    <div id="impact-burst"></div>
+    <div id="flare-streak"></div>
     <div id="grain"></div>
     <div id="frame"></div>
     <div id="brand">神话坦克 · 战术乱斗</div>
@@ -43,11 +53,17 @@
       <h1 id="headline"></h1>
       <p id="subline"></p>
     </section>
+    <aside id="feature-card" aria-hidden="true">
+      <p id="feature-kicker">机制特写</p>
+      <h2 id="feature-title"></h2>
+      <p id="feature-copy"></p>
+    </aside>
     <section id="title-lockup">
       <div class="game-name">走位吧，坦克！</div>
       <div class="game-tag">选车 · 配技 · 开战</div>
     </section>
     <div id="progress"><div id="progress-fill"></div></div>
+    <div id="letterbox"></div>
   </main>
   <script type="module" src="./scene.mjs"></script>
 </body>
